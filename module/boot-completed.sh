@@ -75,6 +75,11 @@ fi
 # Run post-boot stage
 sh "${MODDIR}/post-boot.sh" &
 
+# Cgroup UID Hide watcher (merged from CgroupUidHide)
+if [[ "${config_cgroup_uid_hide}" == "1" ]]; then
+	setsid sh "${MODDIR}/cgroupuidhide.sh" < /dev/null > /dev/null 2>&1 &
+fi
+
 if [[ "${config_brene_logs}" == "1" ]]; then
 	echo "✅ boot-completed.sh" >> "${PERSISTENT_DIR}/log.txt"
 fi

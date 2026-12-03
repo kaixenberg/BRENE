@@ -518,6 +518,17 @@ fi
 update_config_date
 resetprop -c --force
 
+# Clear ro.* property serial counters again: BRENE and other modules have rewritten props since post-fs-data
+if [[ "${config_prop_serial}" == "1" ]]; then
+	"${MODDIR}/tools/propserial" >> "${PERSISTENT_DIR}/propserial.log" 2>&1
+fi
+
 if [[ "${config_brene_logs}" == "1" ]]; then
 	echo "✅ post-boot.sh" >> "${PERSISTENT_DIR}/log.txt"
+fi
+
+# One more pass for props that other modules rewrite later in boot
+if [[ "${config_prop_serial}" == "1" ]]; then
+	sleep 60
+	"${MODDIR}/tools/propserial" >> "${PERSISTENT_DIR}/propserial.log" 2>&1
 fi

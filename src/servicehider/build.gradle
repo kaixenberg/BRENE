@@ -1,0 +1,43 @@
+import com.v7878.zygisk.gradle.ZygoteLoader
+
+plugins {
+    id 'com.android.application'
+    id 'com.github.aerath-stuff.ZygoteLoader'
+}
+
+android {
+    namespace 'com.n0hindi.servicehider.zygisk'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.n0hindi.servicehider.zygisk'
+        minSdk 26
+        targetSdk 36
+        versionCode 3
+        versionName 'v1.2'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+zygisk {
+    packages('com.eltavine.duckdetector', 'com.chunqiunativecheck', 'com.rem01gaming.disclosure', 'com.reveny.nativecheck')
+    id = 'servicehiderzygisk'
+    name = 'ServiceHider Zygisk'
+    author = 'ronard'
+    // No hook-framework names here: ZygoteLoader copies module.prop into every target's heap,
+    // where detectors scan for keywords such as "LSPosed".
+    description = 'Filters LineageOS ServiceManager calls'
+    updateJson = 'https://raw.githubusercontent.com/kaixenberg/ServiceHiderZygisk/main/update.json'
+    entrypoint = 'com.n0hindi.servicehider.zygisk.ZygoteEntry'
+    archiveName = 'ServiceHiderZygisk'
+    attachNativeLibs = false
+    addVariantToArchiveName = false
+}
+
+dependencies {
+}
+

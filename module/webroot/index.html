@@ -538,6 +538,57 @@
 						<md-ripple></md-ripple>
 					</div>
 				</div>
+
+				<p class="section-label">Cgroup UID Hide</p>
+				<div class="card-group" data-susfs-group="sus_path_loop">
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Hide cgroup UID folders</span>
+							<span class="card-row__sub"
+								>Hides /sys/fs/cgroup/apps/uid_N of every app the watched apps can't see (hidden with HMA etc.), so a hidden app's UID can't be found through its cgroup
+								folder. A watcher re-applies it when apps are installed or folders are recreated.</span
+							>
+							<span class="card-row__sub">Switching it off stops the watcher; UIDs hidden this boot stay hidden until reboot.</span>
+						</div>
+						<md-switch icons id="cgroup_uid_hide"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Status</span>
+							<span class="card-row__sub" id="cuh-status">_</span>
+							<span class="card-row__tag--code" id="cuh-facts"></span>
+						</div>
+					</div>
+
+					<div class="card-row">
+						<div class="field-stack">
+							<div class="btn-row">
+								<md-outlined-button id="cuh-rescan">Check now</md-outlined-button>
+								<md-filled-button id="cuh-restart">Restart watcher</md-filled-button>
+							</div>
+						</div>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Watched apps</span>
+							<span class="card-row__sub">Apps that scan /sys/fs/cgroup/apps for UIDs with no visible package</span>
+							<div class="app-list" id="cuh-targets"></div>
+							<div class="btn-row btn-row--right">
+								<md-filled-tonal-button id="cuh-add">Add app</md-filled-tonal-button>
+							</div>
+						</div>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Log</span>
+							<div class="mono-block" id="cuh-log">_</div>
+						</div>
+					</div>
+				</div>
 			</section>
 
 			<section class="tab-panel" data-panel="spoofing">
@@ -621,6 +672,17 @@
 					<div class="card-row">
 						<div class="card-row__body">
 							<span class="card-row__tag--code" id="kernel-features-container"></span>
+						</div>
+						<md-ripple></md-ripple>
+					</div>
+				</div>
+
+				<p class="section-label">Feature support</p>
+				<div class="card-group">
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__sub">Options that need a feature your SuSFS lacks are greyed out. Checked from the kernel (enabled_features, /proc/config.gz) and the susfs CLI.</span>
+							<span class="card-row__tag--code" id="susfs-caps">_</span>
 						</div>
 						<md-ripple></md-ripple>
 					</div>
@@ -887,6 +949,58 @@
 						<md-ripple></md-ripple>
 					</div>
 				</div>
+
+				<p class="section-label">Detector countermeasures</p>
+				<div class="card-group">
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Hide LineageOS services (ServiceHider)</span>
+							<span class="card-row__sub"
+								>A Zygisk library (needs a Zygisk implementation) that hides profile, lineage* and vendor.lineage.* binder services from the apps below. Only those apps
+								load it; with this off, no library is loaded at all.</span
+							>
+							<span class="card-row__sub card-row__tag--warn">Reboot to apply changes</span>
+						</div>
+						<md-switch icons id="service_hider"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">ServiceHider apps</span>
+							<div class="app-list" id="sh-targets"></div>
+							<div class="btn-row btn-row--right">
+								<md-filled-tonal-button id="sh-add">Add app</md-filled-tonal-button>
+							</div>
+						</div>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Clear ro.* property serials (PropSerial)</span>
+							<span class="card-row__sub"
+								>Resets the update counter that init overrides and resetprop leave on ro.* properties, so rewritten values look freshly set. Runs at post-fs-data, after
+								BRENE's boot stage and 60 s later.</span
+							>
+							<span class="card-row__tag--code" id="propserial-log"></span>
+						</div>
+						<md-switch icons id="prop_serial"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Drop shell → su transition (NoAdbRoot)</span>
+							<span class="card-row__sub"
+								>Removes "allow shell su:process transition" from the live SELinux policy (DirtySepolicy "shell -> su"). adb root stops working; KernelSU su is
+								unaffected.</span
+							>
+							<span class="card-row__sub card-row__tag--warn">Switching it off needs a reboot</span>
+						</div>
+						<md-switch icons id="no_adb_root"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+				</div>
 			</section>
 
 			<section class="tab-panel" data-panel="advanced">
@@ -1031,6 +1145,25 @@
 			</section>
 		</div>
 
+		<div class="picker" id="picker">
+			<div class="picker__bg" id="picker-bg"></div>
+			<div class="picker__sheet">
+				<div class="picker__handle"></div>
+				<div class="picker__search">
+					<input id="picker-q" placeholder="Search apps or type a package name" autocomplete="off" autocapitalize="off" spellcheck="false" />
+					<md-icon-button id="picker-close" aria-label="Close">
+						<svg viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+					</md-icon-button>
+				</div>
+				<md-chip-set>
+					<md-filter-chip label="User apps" data-type="user" selected></md-filter-chip>
+					<md-filter-chip label="All apps" data-type="all"></md-filter-chip>
+				</md-chip-set>
+				<div class="picker__list" id="picker-list"></div>
+			</div>
+		</div>
+
 		<script type="module" src="./script.js"></script>
+		<script type="module" src="./merged.js"></script>
 	</body>
 </html>

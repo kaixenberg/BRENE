@@ -4,6 +4,33 @@ This module is used for installing a userspace helper tool called ksu_susfs and 
 
 More information soon.
 
+## This fork (kaixenberg)
+
+Fork of [rrr333nnn333/BRENE](https://github.com/rrr333nnn333/BRENE) that absorbs four
+small modules. It keeps `id=brene`, so it installs over upstream BRENE, and its
+`updateJson` points here. Every merged feature has its own switch and is off by
+default; with all four off, BRENE behaves exactly like upstream.
+
+| Switch (WebUI page) | From | What it does |
+| --- | --- | --- |
+| Hide cgroup UID folders (Hiding) | [CgroupUidHide](https://github.com/kaixenberg/CgroupUidHide) v3.4 | Watcher (`cgroupuidhide.sh`) that adds SuSFS `sus_path_loop` entries for `/sys/fs/cgroup/apps/uid_N` of every app the watched apps can't see. Targets, status, Check now, Restart watcher and log are on the Hiding page. State lives in `/data/adb/brene/cgroupuidhide/`. |
+| Hide LineageOS services (ROM) | [ServiceHiderZygisk](https://github.com/kaixenberg/ServiceHiderZygisk) v1.2 | ZygoteLoader Zygisk library + dex (`servicehider/`, source in `src/servicehider/`). The app list (`/data/adb/brene/service_hider_targets.txt`) replaces the `packages/<pkg>` marker files; `servicehider.sh` puts the library and markers in place at post-fs-data, or removes them when off. Reboot to apply. |
+| Clear ro.* property serials (ROM) | [PropSerial](https://github.com/kaixenberg/PropSerial) v1 | Runs `tools/propserial` (source in `src/propserial/`) at post-fs-data, after the post-boot stage, and 60 s later. Log: `/data/adb/brene/propserial.log`. |
+| Drop shell → su transition (ROM) | [NoAdbRoot](https://github.com/kaixenberg/NoAdbRoot) v1 | `ksud sepolicy patch "deny shell su process transition"` at post-fs-data. Switching it off takes a reboot. |
+
+Installing this over a device that has one of those modules enabled switches the
+matching feature on, carries its settings over (CgroupUidHide's `targets.txt`,
+ServiceHider's `packages/`), and disables the standalone module.
+
+The WebUI also checks what the installed SuSFS supports (`ksu_susfs show
+enabled_features`, `/proc/config.gz`, the CLI's usage text, the LKM's
+`/proc/susfs_path`) and greys out options that need a missing feature:
+PRIORITY_UID_FILTER (hide third-party apps / all apps with uid ≥ 10000),
+SUS_PATH_UID_FILTER, OPEN_REDIRECT with its uid scheme (hosts, libstagefright,
+LineageOS strings), and `add_sus_path_loop` (Cgroup UID Hide, PATH LOOP tab).
+
+Build the zip with `./build.sh` (needs `python3`; set `ANDROID_NDK_HOME` to rebuild `propserial`).
+
 ## Screenshots
 
 <table>

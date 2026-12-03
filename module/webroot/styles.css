@@ -324,3 +324,150 @@ md-tabs {
 	position: relative;
 	top: -1px;
 }
+
+/* SuSFS feature gating */
+.susfs-unsupported {
+	opacity: 0.5;
+}
+
+.susfs-hint {
+	font-size: 0.9rem;
+	color: var(--md-sys-color-error);
+}
+
+/* App lists (Cgroup UID Hide, ServiceHider) */
+.app-list {
+	display: flex;
+	flex-direction: column;
+	margin: 6px 0;
+}
+
+.app {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 8px 0;
+	min-width: 0;
+}
+
+.app img,
+.app .ph {
+	width: 40px;
+	height: 40px;
+	border-radius: 12px;
+	flex: none;
+	background: var(--md-sys-color-surface-container-high);
+}
+
+.app .meta {
+	flex: 1;
+	min-width: 0;
+}
+
+.app .l {
+	font-size: 1.05rem;
+	color: var(--md-sys-color-on-surface);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.app .p {
+	font-size: 0.85rem;
+	color: var(--md-sys-color-outline);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.app .added {
+	font-size: 0.85rem;
+	font-weight: 500;
+	color: var(--md-sys-color-primary);
+}
+
+.app md-icon-button svg,
+.picker md-icon-button svg {
+	width: 24px;
+	height: 24px;
+	fill: currentColor;
+}
+
+.app-list .empty,
+.picker__list .empty {
+	color: var(--md-sys-color-outline);
+	padding: 8px 0;
+}
+
+/* App picker sheet */
+.picker__bg,
+.picker__sheet {
+	display: none;
+}
+
+.picker.open .picker__bg {
+	display: block;
+	position: fixed;
+	inset: 0;
+	z-index: 10;
+	background: rgba(0, 0, 0, 0.4);
+}
+
+.picker.open .picker__sheet {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	position: fixed;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	top: calc(var(--top-inset) + 48px);
+	z-index: 11;
+	padding: 8px 16px calc(var(--bottom-inset) + 8px);
+	border-radius: 28px 28px 0 0;
+	background: var(--md-sys-color-surface-container);
+}
+
+.picker__handle {
+	width: 32px;
+	height: 4px;
+	border-radius: 2px;
+	margin: 8px auto;
+	opacity: 0.6;
+	background: var(--md-sys-color-outline);
+}
+
+.picker__search {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 56px;
+	padding: 0 8px 0 20px;
+	border-radius: 28px;
+	background: var(--md-sys-color-surface-container-high);
+}
+
+.picker__search input {
+	flex: 1;
+	min-width: 0;
+	border: none;
+	outline: none;
+	background: none;
+	font: inherit;
+	font-size: 1rem;
+	color: var(--md-sys-color-on-surface);
+}
+
+.picker__list {
+	flex: 1;
+	overflow: auto;
+}
+
+.picker__list .app {
+	padding: 8px 4px;
+	border-radius: 16px;
+}
+
+.picker__list .app:active {
+	background: var(--md-sys-color-surface-container-high);
+}

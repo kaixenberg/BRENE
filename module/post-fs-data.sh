@@ -111,6 +111,19 @@ if [[ "${config_spoof_vendor_security_patch_level_property}" == "1" ]]; then
 	spoof_vendor_security_patch_level_property
 fi
 
+# ServiceHider: put the Zygisk library and app markers in place (or remove them) before zygote starts
+sh "${MODDIR}/servicehider.sh" > /dev/null 2>&1
+
+# Drop the shell -> su transition (merged from NoAdbRoot)
+if [[ "${config_no_adb_root}" == "1" ]]; then
+	${KSU_BIN} sepolicy patch "deny shell su process transition"
+fi
+
+# Clear ro.* property serial counters left by init and resetprop (merged from PropSerial)
+if [[ "${config_prop_serial}" == "1" ]]; then
+	"${MODDIR}/tools/propserial" > "${PERSISTENT_DIR}/propserial.log" 2>&1
+fi
+
 if [[ "${config_brene_logs}" == "1" ]]; then
 	echo "✅ post-fs-data.sh" >> "${PERSISTENT_DIR}/log.txt"
 fi

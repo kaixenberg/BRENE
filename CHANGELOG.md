@@ -1,5 +1,14 @@
 # Changelog
 
+# v0.0.77-kx1 (kaixenberg fork)
+
+- add: Cgroup UID Hide (from CgroupUidHide v3.4) with targets, status, Check now, Restart watcher and log on the Hiding page
+- add: ServiceHider (from ServiceHiderZygisk v1.2) with an app list instead of packages/ marker files
+- add: PropSerial and NoAdbRoot switches on the ROM page
+- webui: grey out options the installed SuSFS doesn't support (UID filters, open_redirect, sus_path_loop)
+- install: take over enabled standalone copies of those modules
+- updateJson points to kaixenberg/BRENE
+
 # Supports SUSFS 2.2.0, 2.3.0, 2.4.0 and 2.4.0+ (2.5.0?)
 
 - add: exceptions to /data/local/tmp hiding (#72)

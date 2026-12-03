@@ -83,6 +83,12 @@ const configs = [
 	{ id: 'paths_hiding__non_standard_sdcard' },
 	{ id: 'paths_hiding__non_standard_sdcard_android' },
 	{ id: 'paths_hiding__data_local_tmp' },
+
+	// Merged features: merged.js does what each one needs right away
+	{ id: 'cgroup_uid_hide' },
+	{ id: 'service_hider' },
+	{ id: 'prop_serial' },
+	{ id: 'no_adb_root' },
 ]
 
 // Open URLs
@@ -731,6 +737,7 @@ UNIQUE_EOF
 		'touchend',
 		(e) => {
 			if (e.target.tagName === 'MD-PRIMARY-TAB') return
+			if (document.getElementById('picker').classList.contains('open')) return
 
 			if (e.target.closest('.tab-bar') === null) {
 				const touchEndX = e.changedTouches[0].clientX

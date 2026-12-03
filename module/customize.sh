@@ -42,6 +42,9 @@ chmod +x "${MODPATH}/inotify.sh"
 chmod +x "${MODPATH}/post-boot.sh"
 chmod +x "${MODPATH}/remove_sus_dir.sh"
 chmod +x "${MODPATH}/remove_ksu_directory.sh"
+chmod +x "${MODPATH}/cgroupuidhide.sh"
+chmod +x "${MODPATH}/servicehider.sh"
+chmod 755 "${MODPATH}/tools/propserial"
 chmod 755 "${DEST_BIN_DIR}/susfs"
 ln -sf "${DEST_BIN_DIR}/susfs" "${DEST_BIN_DIR}/sus"       # For development
 ln -sf "${DEST_BIN_DIR}/susfs" "${DEST_BIN_DIR}/ksu_susfs" # For compatibility
@@ -96,6 +99,12 @@ for file in ${files}; do
 	fi
 done
 
+# Merged features whose config key is new on this device (see below)
+new_keys=""
+for key in config_cgroup_uid_hide config_service_hider config_prop_serial config_no_adb_root; do
+	grep -q "^${key}=" "${PERSISTENT_DIR}/config.sh" 2> /dev/null || new_keys="${new_keys} ${key}"
+done
+
 if [[ ! -f "${PERSISTENT_DIR}/config.sh" ]]; then
 	cp "${MODPATH}/config.sh" "${PERSISTENT_DIR}" && echo '[✅] Added config.sh'
 else
@@ -115,6 +124,69 @@ else
 fi
 
 update_config_date
+
+## Features merged from kaixenberg's modules. Each is off by default. The first
+## time this BRENE is installed over an enabled standalone copy, the feature is
+## switched on, its settings are carried over, and the standalone module is
+## disabled so the two don't run side by side.
+standalone_active() {
+	[[ -d "${KSU_MODULES_DIR}/$1" && ! -e "${KSU_MODULES_DIR}/$1/disable" && ! -e "${KSU_MODULES_DIR}/$1/remove" ]]
+}
+adopt() { # adopt <config key> <standalone module id>
+	case " ${new_keys} " in *" $1 "*) ;; *) return 1 ;; esac
+	standalone_active "$2" || return 1
+	sed -i "s/^$1=.*/$1=1/" "${PERSISTENT_DIR}/config.sh"
+	touch "${KSU_MODULES_DIR}/$2/disable"
+	echo "[✅] Took over $2: enabled it in BRENE and disabled the standalone module"
+}
+
+# Cgroup UID Hide: target apps
+mkdir -p "${PERSISTENT_DIR}/cgroupuidhide"
+if [[ ! -f "${PERSISTENT_DIR}/cgroupuidhide/targets.txt" ]]; then
+	if [[ -f /data/adb/cgroupuidhide/targets.txt ]]; then
+		cp /data/adb/cgroupuidhide/targets.txt "${PERSISTENT_DIR}/cgroupuidhide/targets.txt"
+		echo '[✅] Copied Cgroup UID Hide targets from /data/adb/cgroupuidhide'
+	else
+		printf '%s\n' '# Apps that scan /sys/fs/cgroup/apps for UIDs with no visible package.' \
+			'# One package name per line. Edited by the WebUI.' net.one97.paytm in.org.npci.upiapp \
+			> "${PERSISTENT_DIR}/cgroupuidhide/targets.txt"
+		echo '[✅] Added cgroupuidhide/targets.txt'
+	fi
+fi
+adopt config_cgroup_uid_hide cgroupuidhide
+
+# ServiceHider: target apps (replaces the standalone module's packages/<pkg> files)
+if [[ ! -f "${PERSISTENT_DIR}/service_hider_targets.txt" ]]; then
+	{
+		echo '# Apps that ServiceHider hides LineageOS services from. One package name per line.'
+		if [[ -d "${KSU_MODULES_DIR}/servicehiderzygisk/packages" ]]; then
+			ls "${KSU_MODULES_DIR}/servicehiderzygisk/packages"
+		else
+			printf '%s\n' com.eltavine.duckdetector com.chunqiunativecheck com.rem01gaming.disclosure com.reveny.nativecheck
+		fi
+	} > "${PERSISTENT_DIR}/service_hider_targets.txt"
+	echo '[✅] Added service_hider_targets.txt'
+fi
+adopt config_service_hider servicehiderzygisk
+
+adopt config_prop_serial propserial
+adopt config_no_adb_root noadbroot
+
+# Load the merged config to apply what doesn't need a reboot
+source "${PERSISTENT_DIR}/config.sh"
+sh "${MODPATH}/servicehider.sh" > /dev/null
+if [[ "${config_no_adb_root}" == "1" ]]; then
+	${KSU_BIN} sepolicy patch "deny shell su process transition" > /dev/null 2>&1 && echo '[✅] Dropped the shell -> su transition'
+fi
+if [[ "${BOOTMODE}" == true ]]; then
+	if [[ "${config_prop_serial}" == "1" ]]; then
+		"${MODPATH}/tools/propserial" > "${PERSISTENT_DIR}/propserial.log" 2>&1 && echo '[✅] Cleared ro.* property serial counters'
+	fi
+	if [[ "${config_cgroup_uid_hide}" == "1" ]]; then
+		setsid sh "${MODPATH}/cgroupuidhide.sh" < /dev/null > /dev/null 2>&1 &
+		echo '[✅] Started the Cgroup UID Hide watcher'
+	fi
+fi
 
 # Reset fake_files folder
 [[ -d "${PERSISTENT_DIR}/fake_files" ]] && rm -rf "${PERSISTENT_DIR}/fake_files"
