@@ -65,6 +65,30 @@ const GATED_SWITCHES = {
 	sus_path_loop: ['cgroup_uid_hide'],
 }
 
+// Whether apps can look into /sys/fs/cgroup/apps at all, which is what Cgroup
+// UID Hide guards against. Asks the kernel's SELinux decision interface
+// (/sys/fs/selinux/access) whether the app domains may search the folder's
+// label; an unknown domain is rejected there, so it can't give a false answer.
+// Prints: open <domain> | closed | absent | unknown.
+const CGROUP_PROBE = `(
+	A=/sys/fs/cgroup/apps
+	[ -d $A ] || { echo absent; exit; }
+	[ "$(getenforce)" = Enforcing ] || { echo "open permissive"; exit; }
+	c=$(cat /sys/fs/selinux/class/dir/index) s=$(cat /sys/fs/selinux/class/dir/perms/search) || { echo unknown; exit; }
+	n=0
+	for d in untrusted_app untrusted_app_25 untrusted_app_27 untrusted_app_29 untrusted_app_30 untrusted_app_32 untrusted_app_34 untrusted_app_36; do
+		for t in $(stat -c %C /sys/fs/cgroup $A | sort -u); do
+			exec 3<>/sys/fs/selinux/access || continue
+			printf '%s' "u:r:$d:s0:c512,c768 $t $c" >&3 2>/dev/null || { exec 3>&-; continue; }
+			read -r av x1 x2 x3 x4 fl <&3
+			exec 3>&-
+			n=$((n + 1))
+			if [ $(( (0x$av >> (s - 1)) & 1 )) = 1 ] || [ $(( 0x$fl & 1 )) = 1 ]; then echo "open $d"; exit; fi
+		done
+	done
+	[ $n -gt 0 ] && echo closed || echo unknown
+)`
+
 async function detectSusfs() {
 	const r = await exec(`
 		echo "@version"; ${SUSFS} show version 2>/dev/null
@@ -72,6 +96,7 @@ async function detectSusfs() {
 		echo "@config"; { zcat /proc/config.gz 2>/dev/null || /data/adb/ksu/bin/busybox zcat /proc/config.gz 2>/dev/null; } | grep '^CONFIG_KSU_SUSFS.*=y'
 		echo "@help"; ${SUSFS} 2>&1 | grep -oE '(add|set|enable|hide|show|update)_[a-z_]+' | sort -u
 		echo "@lkm"; [ -e /proc/susfs_path ] && echo yes
+		echo "@cgroup"; ${CGROUP_PROBE}
 		true`)
 	const sec = sections(r.stdout)
 	const features = new Set([...(sec.features || []), ...(sec.config || []).map((l) => l.replace(/=y$/, ''))].map((l) => l.trim()).filter(Boolean))
@@ -83,6 +108,7 @@ async function detectSusfs() {
 	return {
 		version,
 		lkm,
+		cgroup: ((sec.cgroup || [])[0] || 'unknown').trim(),
 		caps: {
 			sus_path_loop: has('SUS_PATH') && (help.has('add_sus_path_loop') || lkm),
 			sus_path_uid_filter: has('SUS_PATH') && help.has('set_sus_path_uid_filter') && (maj > 2 || (maj === 2 && min >= 4)),
@@ -92,40 +118,62 @@ async function detectSusfs() {
 	}
 }
 
-function hint(row, cap) {
+function hint(row, text) {
 	row.classList.add('susfs-unsupported')
 	const body = row.querySelector('.card-row__body')
 	if (body && !body.querySelector('.susfs-hint')) {
-		body.insertAdjacentHTML('beforeend', `<span class="susfs-hint">Not supported by your SuSFS (needs ${esc(CAPS[cap])})</span>`)
+		body.insertAdjacentHTML('beforeend', `<span class="susfs-hint">${esc(text)}</span>`)
 	}
+}
+
+// Greys out a switch. One that is on stays usable, so it can still be switched off.
+function gateSwitch(sw, cfg, text) {
+	hint(sw.closest('.card-row'), text)
+	sw.disabled = cfg[`config_${sw.id}`] !== '1'
+	sw.addEventListener('change', () => {
+		if (!sw.selected) sw.disabled = true
+	})
+}
+
+function gateCuhButtons() {
+	document.querySelectorAll('[data-susfs-group="sus_path_loop"] md-outlined-button, [data-susfs-group="sus_path_loop"] md-filled-button, [data-susfs-group="sus_path_loop"] md-filled-tonal-button').forEach((b) => {
+		b.disabled = true
+	})
+}
+
+const CGROUP_TEXT = {
+	open: 'Apps can look into /sys/fs/cgroup/apps on this ROM: Cgroup UID Hide is useful',
+	closed: "Not needed here: SELinux stops apps from looking into /sys/fs/cgroup/apps on this ROM",
+	absent: 'Not needed here: this ROM has no /sys/fs/cgroup/apps',
+	unknown: "Couldn't check whether apps can look into /sys/fs/cgroup/apps",
 }
 
 const unsupported = new Set()
 
 async function applyGating() {
-	const [{ version, lkm, caps }, cfg] = await Promise.all([detectSusfs(), readConfig()])
+	const [{ version, lkm, cgroup, caps }, cfg] = await Promise.all([detectSusfs(), readConfig()])
+	const cgroupState = cgroup.split(' ')[0]
 	$('susfs-caps').innerText =
-		`SuSFS ${version || 'unknown'}${lkm ? ' (LKM)' : ''}\n` + Object.entries(CAPS).map(([k, label]) => `${caps[k] ? '✓' : '✗'} ${label}`).join('\n')
+		`SuSFS ${version || 'unknown'}${lkm ? ' (LKM)' : ''}\n` +
+		Object.entries(CAPS)
+			.map(([k, label]) => `${caps[k] ? '✓' : '✗'} ${label}`)
+			.join('\n') +
+		`\n${cgroupState === 'open' ? '!' : '·'} ${CGROUP_TEXT[cgroupState] || CGROUP_TEXT.unknown}`
 
 	for (const [cap, ok] of Object.entries(caps)) {
 		if (ok) continue
 		unsupported.add(cap)
 		for (const id of GATED_SWITCHES[cap] || []) {
-			const sw = $(id)
-			if (!sw) continue
-			hint(sw.closest('.card-row'), cap)
-			// Leave a switch that is on usable, so it can still be switched off.
-			sw.disabled = cfg[`config_${id}`] !== '1'
-			sw.addEventListener('change', () => {
-				if (!sw.selected) sw.disabled = true
-			})
+			if ($(id)) gateSwitch($(id), cfg, `Not supported by your SuSFS (needs ${CAPS[cap]})`)
 		}
 	}
 
 	if (unsupported.has('sus_path_loop')) {
-		document.querySelectorAll('[data-susfs-group="sus_path_loop"] md-outlined-button, [data-susfs-group="sus_path_loop"] md-filled-button, [data-susfs-group="sus_path_loop"] md-filled-tonal-button').forEach((b) => {
-			b.disabled = true
-		})
+		gateCuhButtons()
+	} else if (cgroupState === 'closed' || cgroupState === 'absent') {
+		// Apps can't see the uid_N folders anyway, so there is nothing to hide.
+		gateSwitch($('cgroup_uid_hide'), cfg, CGROUP_TEXT[cgroupState])
+		if (cfg.config_cgroup_uid_hide !== '1') gateCuhButtons()
 	}
 
 	// SUS PATH LOOP / OPEN_REDIRECT / SUS_PATH_UID_FILTER tabs of the manual editor

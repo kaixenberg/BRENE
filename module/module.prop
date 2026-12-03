@@ -1,8 +1,8 @@
 id=brene
-name=.BRENE - SUSFS
-version=v0.0.77-kx1
-versionCode=78
-author=rrr333nnn333, simonpunk, KOWX712
+name=BRENE+
+version=v0.0.77-kx2
+versionCode=79
+author=rrr333nnn333, simonpunk, KOWX712, kaixenberg
 description=Root hiding module for KernelSU with SUSFS support and more
 updateJson=https://raw.githubusercontent.com/kaixenberg/BRENE/refs/heads/main/update.json
 entrypoint=com.n0hindi.servicehider.zygisk.ZygoteEntry

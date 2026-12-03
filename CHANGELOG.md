@@ -1,5 +1,11 @@
 # Changelog
 
+# v0.0.77-kx2
+
+- Renamed to BRENE+, kaixenberg added to the authors
+- webui: Cgroup UID Hide is greyed out where it isn't needed, i.e. where SELinux already stops apps from looking into /sys/fs/cgroup/apps (checked through /sys/fs/selinux/access for the untrusted_app domains); the SUSFS page says which applies
+- Released on kaixenberg/BRENE, so the manager's update check works
+
 # v0.0.77-kx1 (kaixenberg fork)
 
 - add: Cgroup UID Hide (from CgroupUidHide v3.4) with targets, status, Check now, Restart watcher and log on the Hiding page
