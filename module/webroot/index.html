@@ -775,6 +775,26 @@
 					</div>
 				</div>
 
+				<div id="lkm-section" hidden>
+					<p class="section-label">SuSFS LKM rules</p>
+					<div class="card-group">
+						<div class="card-row">
+							<div class="card-row__body">
+								<span class="card-row__sub">Your SuSFS is the LKM (susfs4ksu-for-lkm). Its rules outlive a soft reboot, so BRENE replaces its own rules on each run instead of adding them again, and switching a feature off removes its rules right away. Rules of other modules are left alone.</span>
+								<span class="card-row__tag--code" id="lkm-status">_</span>
+							</div>
+						</div>
+						<div class="card-row">
+							<div class="field-stack">
+								<div class="btn-row">
+									<md-outlined-button id="lkm-refresh">Recount</md-outlined-button>
+									<md-filled-tonal-button id="lkm-sync">Remove rules of switched-off features</md-filled-tonal-button>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
 				<p class="section-label">Built-in features</p>
 				<div class="card-group">
 					<div class="card-row">

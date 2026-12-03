@@ -14,6 +14,11 @@ SUSFS_VARIANT=$(${SUSFS_BIN} show variant)
 # Load config
 [[ -e "${PERSISTENT_DIR}/config.sh" ]] && source "${PERSISTENT_DIR}/config.sh"
 
+# SuSFS LKM: rules BRENE added in an earlier run (before a soft reboot or a hot
+# install) are still there; drop them, so switched-off features lose theirs and
+# post-boot.sh adds the rest again without stacking.
+brene_lkm && sh "${MODDIR}/lkm.sh" drop-all > /dev/null 2>&1
+
 # Restore SUSFS binary
 cp -pf "${PERSISTENT_DIR}/susfs" "${DEST_BIN_DIR}"
 ln -sf "${DEST_BIN_DIR}/susfs" "${DEST_BIN_DIR}/sus"       # For development

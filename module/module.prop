@@ -1,7 +1,7 @@
 id=brene
 name=BRENE+
-version=v0.0.77-kx3
-versionCode=80
+version=v0.0.77-kx4
+versionCode=81
 author=rrr333nnn333, simonpunk, KOWX712, kaixenberg
 description=Root hiding module for KernelSU with SUSFS support and more
 updateJson=https://raw.githubusercontent.com/kaixenberg/BRENE/refs/heads/main/update.json

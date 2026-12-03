@@ -555,3 +555,48 @@ for (const id of DEV_SWITCHES) {
 	})
 	loadDevSettingsLog()
 })()
+
+// ---------------------------------------------------------------------------
+// SuSFS LKM rule ledger (lkm.sh): with the LKM, BRENE's rules can be removed
+// at runtime, so a switch turned off takes its rules away at once.
+
+const LKM = `sh ${MODDIR}/lkm.sh`
+let lkmOn = false
+const KIND = { path: 'sus_path', map: 'sus_map', redirect: 'open_redirect', kstat: 'kstat' }
+
+async function loadLkm() {
+	const r = await exec(`${LKM} status`)
+	const sec = sections(r.stdout)
+	lkmOn = (sec.lkm || [])[0] === '1'
+	$('lkm-section').hidden = !lkmOn
+	if (!lkmOn) return
+	const nodes = Object.fromEntries((sec.nodes || []).filter(Boolean).map((l) => l.split(' ')))
+	const mine = {}
+	for (const l of (sec.ledger || []).filter(Boolean)) {
+		const [, kind, n] = l.split(' ')
+		mine[kind] = (mine[kind] || 0) + Number(n)
+	}
+	$('lkm-status').innerText = Object.keys(KIND)
+		.map((k) => `${KIND[k]}: ${mine[k] || 0} from BRENE, ${nodes[k] || '?'} in the kernel`)
+		.join('\n')
+}
+
+// Any switch turned off: drop the rules its feature added (script.js saves the key)
+document.addEventListener('change', async (e) => {
+	const sw = e.target
+	if (!lkmOn || sw.tagName !== 'MD-SWITCH' || sw.selected || !/^[a-z0-9_]+$/.test(sw.id || '')) return
+	const r = await exec(`${LKM} drop ${sw.id}`)
+	const n = Number((r.stdout.match(/dropped (\d+)/) || [])[1] || 0)
+	if (n) {
+		toast(`Removed ${n} SuSFS rule${n > 1 ? 's' : ''} now`)
+		loadLkm()
+	}
+})
+
+$('lkm-refresh').addEventListener('click', loadLkm)
+$('lkm-sync').addEventListener('click', async () => {
+	const r = await exec(`${LKM} sync`)
+	toast(r.errno ? r.stderr || 'Failed' : r.stdout.match(/dropped \d+/)?.[0]?.replace('dropped', 'Removed') + ' rule(s)')
+	loadLkm()
+})
+loadLkm()

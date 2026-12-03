@@ -151,17 +151,46 @@ update_config_date() {
 	sed -i "s/^CURRENT_DAY=.*/CURRENT_DAY='$(busybox date +%d)'/" ${PERSISTENT_DIR}/config.sh
 }
 
+## SuSFS LKM (susfs4ksu-for-lkm, susfs_guard_lkm) ##
+# Its rules survive a soft reboot and a hot install, and the ksu_susfs CLI can
+# only add them, so a rerun would stack the same rules again (sus_map has room
+# for 64). It has /proc control nodes that can also delete them: before adding
+# a rule, BRENE deletes the one with the same path, and records each rule in
+# a ledger, tagged with the feature (config key) that added it. lkm.sh reads
+# the ledger to drop a feature's rules when it is switched off, without a reboot.
+# Built-in SuSFS has no such nodes and keeps the plain CLI path.
+LKM_LEDGER=${PERSISTENT_DIR}/lkm_rules
+BRENE_FEATURE=${BRENE_FEATURE:-core}
+brene_lkm() { [[ -e /proc/susfs_path ]]; }
+## brene_lkm_replace <path|map|redirect|kstat> <path>: delete a previous rule, record the new one
+brene_lkm_replace() {
+	local node
+	brene_lkm || return 0
+	case "$1" in
+		path) node=/proc/susfs_path ;;
+		map) node=/proc/susfs_map ;;
+		redirect) node=/proc/susfs_open_redirect ;;
+		kstat) node=/proc/susfs_kstat ;;
+		*) return 0 ;;
+	esac
+	[[ -e "${node}" ]] && echo "del $2" > "${node}" 2> /dev/null
+	echo "${BRENE_FEATURE} $1 $2" >> "${LKM_LEDGER}"
+}
+
 brene_sus_path() {
+	brene_lkm_replace path "$1"
 	if ${SUSFS_BIN} add_sus_path "$1" && [[ "${config_brene_logs}" == "1" ]]; then
 		echo "[sus_path]: $1" >> "${PERSISTENT_DIR}/logs.txt"
 	fi
 }
 brene_sus_path_loop() {
+	brene_lkm_replace path "$1"
 	if ${SUSFS_BIN} add_sus_path_loop "$1" && [[ "${config_brene_logs}" == "1" ]]; then
 		echo "[sus_path_loop]: $1" >> "${PERSISTENT_DIR}/logs.txt"
 	fi
 }
 brene_sus_map() {
+	brene_lkm_replace map "$1"
 	if ${SUSFS_BIN} add_sus_map "$1" && [[ "${config_brene_logs}" == "1" ]]; then
 		echo "[sus_map]: $1" >> "${PERSISTENT_DIR}/logs.txt"
 	fi
@@ -173,9 +202,15 @@ brene_set_uname() {
 }
 brene_open_redirect() {
 	brene_clone_perm "$2" "$1"
+	brene_lkm_replace redirect "$1"
 	if ${SUSFS_BIN} add_open_redirect "$1" "$2" "$3" && [[ "${config_brene_logs}" == "1" ]]; then
 		echo "[open_redirect]: $1 $2 $3" >> "${PERSISTENT_DIR}/logs.txt"
 	fi
+}
+## brene_sus_kstat_statically <path> <ino> ... <blksize>: add_sus_kstat_statically, LKM-aware
+brene_sus_kstat_statically() {
+	brene_lkm_replace kstat "$1"
+	${SUSFS_BIN} add_sus_kstat_statically "$@"
 }
 brene_kernel_umount() {
 	${KSU_BIN} kernel notify-module-mounted

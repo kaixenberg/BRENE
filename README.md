@@ -19,6 +19,14 @@ default; with all of them off, BRENE behaves exactly like upstream.
 | Android > Advanced: cached apps freezer, tethering offload, mobile data always on off, predictive back, screen share protections off, force resizable, non-resizable multi-window, grammatical gender | Dev Settings Enforcer v2.0 | `devsettings.sh` applies each switched-on entry: props at post-fs-data, settings/device_config as soon as `settings` works (service.sh) and again after boot. Switching one off stops enforcing it and leaves the value as is. Log: `/data/adb/brene/devsettings.log`. |
 | Drop shell → su transition (ROM) | [NoAdbRoot](https://github.com/kaixenberg/NoAdbRoot) v1 | `ksud sepolicy patch "deny shell su process transition"` at post-fs-data. Switching it off takes a reboot. |
 
+On the SuSFS LKM ([susfs4ksu-for-lkm](https://github.com/inforcqb/susfs4ksu-for-lkm)),
+rules outlive a soft reboot and a hot install, and the `ksu_susfs` CLI can only
+add them. BRENE+ deletes each of its rules through the LKM's `/proc/susfs_*`
+nodes before adding it again, and records it in `/data/adb/brene/lkm_rules`
+with the feature that added it. `lkm.sh` drops a feature's rules when its switch
+goes off (no reboot), and post-fs-data drops them all before post-boot adds back
+the ones still on. Rules other modules add are never touched.
+
 Installing this over a device that has one of those modules enabled switches the
 matching feature on, carries its settings over (CgroupUidHide's `targets.txt`,
 ServiceHider's `packages/`), and disables the standalone module.

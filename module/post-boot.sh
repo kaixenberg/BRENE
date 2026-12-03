@@ -18,6 +18,7 @@ until [[ -e "/storage/emulated/0/Android" ]]; do sleep 1; done
 ## System Property Spoofing
 # Spoof System Properties
 if [[ "${config_spoof_system_properties}" == "1" ]]; then
+	BRENE_FEATURE=spoof_system_properties
 	spoof_system_properties
 
 	# set after vold settles so the encrypted transition still reaches vendor init triggers
@@ -25,10 +26,12 @@ if [[ "${config_spoof_system_properties}" == "1" ]]; then
 fi
 # Spoof OS Security Patch Level Property
 if [[ "${config_spoof_os_security_patch_level_property}" == "1" ]]; then
+	BRENE_FEATURE=spoof_os_security_patch_level_property
 	spoof_os_security_patch_level_property
 fi
 # Spoof Vendor Security Patch Level Property
 if [[ "${config_spoof_vendor_security_patch_level_property}" == "1" ]]; then
+	BRENE_FEATURE=spoof_vendor_security_patch_level_property
 	spoof_vendor_security_patch_level_property
 fi
 
@@ -43,6 +46,7 @@ inotifyd "${MODDIR}/inotify.sh" /storage/emulated/0:n &
 
 # Hide KernelSU directories
 if [[ "${config_hide_ksu_directories}" == "1" ]]; then
+	BRENE_FEATURE=hide_ksu_directories
 	sh "${MODDIR}/remove_ksu_directory.sh"
 	inotifyd "${MODDIR}/remove_ksu_directory.sh" /storage/emulated/0/Android/data:n &
 	inotifyd "${MODDIR}/remove_ksu_directory.sh" /storage/emulated/0/Android/media:n &
@@ -64,6 +68,7 @@ fi
 
 # Hide Custom Recovery
 if [[ "${config_hide_custom_recovery}" == "1" ]]; then
+	BRENE_FEATURE=hide_custom_recovery
 	if [[ "${config_brene_logs}" == "1" ]]; then
 		{
 			echo ""
@@ -82,6 +87,7 @@ fi
 
 # Hide non-standard /sdcard paths
 if [[ "${config_paths_hiding__non_standard_sdcard}" == "1" ]]; then
+	BRENE_FEATURE=paths_hiding__non_standard_sdcard
 	if [[ "${config_brene_logs}" == "1" ]]; then
 		{
 			echo ""
@@ -137,6 +143,7 @@ fi
 
 # Hide non-standard /sdcard/Android paths
 if [[ "${config_paths_hiding__non_standard_sdcard_android}" == "1" ]]; then
+	BRENE_FEATURE=paths_hiding__non_standard_sdcard_android
 	if [[ "${config_brene_logs}" == "1" ]]; then
 		{
 			echo ""
@@ -164,6 +171,7 @@ fi
 
 # /data/local/tmp
 if [[ "${config_paths_hiding__data_local_tmp}" == "1" ]]; then
+	BRENE_FEATURE=paths_hiding__data_local_tmp
 	if [[ "${config_brene_logs}" == "1" ]]; then
 		{
 			echo ""
@@ -210,6 +218,7 @@ fi
 
 # Load custom_sus_map.txt
 if [[ -e "${PERSISTENT_DIR}/custom_sus_map.txt" ]]; then
+	BRENE_FEATURE=custom_sus_map
 	while IFS= read -r i; do
 		# Skip empty lines or comments
 		[[ -z "${i// /}" || "${i// /}" == "#"* ]] && continue
@@ -220,6 +229,7 @@ fi
 
 # Load custom_sus_path.txt
 if [[ -e "${PERSISTENT_DIR}/custom_sus_path.txt" ]]; then
+	BRENE_FEATURE=custom_sus_path
 	while IFS= read -r i; do
 		# Skip empty lines or comments
 		[[ -z "${i// /}" || "${i// /}" == "#"* ]] && continue
@@ -230,6 +240,7 @@ fi
 
 # Load custom_sus_path_loop.txt
 if [[ -e "${PERSISTENT_DIR}/custom_sus_path_loop.txt" ]]; then
+	BRENE_FEATURE=custom_sus_path_loop
 	while IFS= read -r i; do
 		# Skip empty lines or comments
 		[[ -z "${i// /}" || "${i// /}" == "#"* ]] && continue
@@ -240,6 +251,7 @@ fi
 
 # Load custom_kernel_umount.txt
 if [[ -e "${PERSISTENT_DIR}/custom_kernel_umount.txt" ]]; then
+	BRENE_FEATURE=custom_kernel_umount
 	while IFS= read -r i; do
 		# Skip empty lines or comments
 		[[ -z "${i// /}" || "${i// /}" == "#"* ]] && continue
@@ -250,6 +262,7 @@ fi
 
 # Load custom_open_redirect.txt
 if [[ -e "${PERSISTENT_DIR}/custom_open_redirect.txt" ]]; then
+	BRENE_FEATURE=custom_open_redirect
 	while read -r path new_path uid_scheme; do
 		# Skip empty lines or comments
 		[[ -z "${path}" || "${path}" == "#"* ]] && continue
@@ -260,6 +273,7 @@ fi
 
 # Load custom_sus_path_uid_filter.txt
 if [[ -e "${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt" ]]; then
+	BRENE_FEATURE=custom_sus_path_uid_filter
 	while IFS= read -r i; do
 		# Skip empty lines or comments
 		[[ -z "${i// /}" || "${i// /}" == "#"* ]] && continue
@@ -302,6 +316,7 @@ fi
 
 # Hide framework-res.apk
 if [[ "${config_hide_framework_res_apk}" == "1" ]]; then
+	BRENE_FEATURE=hide_framework_res_apk
 	find /system -iname "*framework-res.apk" | while read -r path; do
 		brene_sus_map "${path}"
 	done
@@ -309,6 +324,7 @@ fi
 
 # Remove Custom ROM Properties
 if [[ "${config_rom_props}" == "1" ]]; then
+	BRENE_FEATURE=rom_props
 	resetprop | grep -iE "${CUSTOM_ROM_NAMES}" | awk -F'[][]' '{print $2}' | while read -r prop; do
 		resetprop -d "${prop}"
 	done
@@ -318,6 +334,7 @@ fi
 
 # Remove Play Integrity Fix Properties
 if [[ "${config_pif_props}" == "1" ]]; then
+	BRENE_FEATURE=pif_props
 	resetprop | grep -iE "pihook|pixelprops|spoof" | awk -F'[][]' '{print $2}' | while read -r prop; do
 		resetprop -d -p "${prop}"
 	done
@@ -325,6 +342,7 @@ fi
 
 # Fix /data/local/tmp Inconsistencies
 if [[ "${config_fix_data_local_tmp_inconsistencies}" == "1" ]]; then
+	BRENE_FEATURE=fix_data_local_tmp_inconsistencies
 	target_folder="/data/local/tmp"
 
 	mkdir -p "${target_folder}"
@@ -334,11 +352,12 @@ if [[ "${config_fix_data_local_tmp_inconsistencies}" == "1" ]]; then
 	# add_sus_kstat_statically </path/of/file_or_directory> <ino> <dev> <nlink> <size> <atime> <atime_nsec> <mtime> <mtime_nsec> <ctime> <ctime_nsec> <blocks> <blksize>
 	# ino -> %i, dev -> %d, nlink -> %h, atime -> %X, mtime -> %Y, ctime -> %Z, size -> %s, blocks -> %b, blksize -> %B
 	# Example: stat -c %i <path>
-	${SUSFS_BIN} add_sus_kstat_statically "${target_folder}" '100' 'default' 'default' '4096' 'default' 'default' 'default' 'default' 'default' 'default' '8' '4096'
+	brene_sus_kstat_statically "${target_folder}" '100' 'default' 'default' '4096' 'default' 'default' 'default' 'default' 'default' 'default' '8' '4096'
 fi
 
 # Spoof /system/etc/hosts
 if [[ "${config_spoof_hosts}" == "1" ]]; then
+	BRENE_FEATURE=spoof_hosts
 	path=/system/etc/hosts
 	file_name=$(basename "${path}")
 	fake_file_path="${PERSISTENT_DIR}/fake_files/${file_name}"
@@ -356,17 +375,19 @@ if [[ "${config_spoof_hosts}" == "1" ]]; then
 	# add_sus_kstat_statically </path/of/file_or_directory> <ino> <dev> <nlink> <size> <atime> <atime_nsec> <mtime> <mtime_nsec> <ctime> <ctime_nsec> <blocks> <blksize>
 	# ino -> %i, dev -> %d, nlink -> %h, atime -> %X, mtime -> %Y, ctime -> %Z, size -> %s, blocks -> %b, blksize -> %B
 	# Example: stat -c %i <path>
-	${SUSFS_BIN} add_sus_kstat_statically "${path}" '100' 'default' 'default' '56' 'default' 'default' 'default' 'default' 'default' 'default' '1' '4096'
+	brene_sus_kstat_statically "${path}" '100' 'default' 'default' '56' 'default' 'default' 'default' 'default' 'default' 'default' '1' '4096'
 fi
 
 # Hide /system/addon.d
 if [[ "${config_hide_addon_d}" == "1" ]]; then
+	BRENE_FEATURE=hide_addon_d
 	brene_sus_map "/system/addon.d"
 	brene_sus_path_loop "/system/addon.d"
 fi
 
 # Hide Gapps
 if [[ "${config_hide_gapps}" == "1" ]]; then
+	BRENE_FEATURE=hide_gapps
 	keyword="gapps"
 
 	find /system /system_ext /vendor /product -iname "*${keyword}*" | while read -r path; do
@@ -387,6 +408,7 @@ fi
 
 # Hide Custom ROM Paths
 if [[ "${config_hide_custom_rom_paths}" == "1" ]]; then
+	BRENE_FEATURE=hide_custom_rom_paths
 	for i in ${CUSTOM_ROM_NAMES//|/ }; do
 		find /system /system_ext /vendor /product -iname "*${i}*" | while read -r path; do
 			brene_sus_map "${path}"
@@ -402,6 +424,7 @@ fi
 
 # Hide Custom ROM Paths (Extended)
 if [[ "${config_hide_custom_rom_paths_2}" == "1" ]]; then
+	BRENE_FEATURE=hide_custom_rom_paths_2
 	for i in ${CUSTOM_ROM_NAMES//|/ }; do
 		find /data/misc /data/dalvik-cache /data/resource-cache -iname "*${i}*" | while read -r path; do
 			brene_sus_map "${path}"
@@ -412,6 +435,7 @@ fi
 
 # Hide Suspicious PTYs
 if [[ "${config_hide_suspicious_pty}" == "1" ]]; then
+	BRENE_FEATURE=hide_suspicious_pty
 	if [[ "${config_brene_logs}" == "1" ]]; then
 		{
 			echo ""
@@ -428,18 +452,21 @@ fi
 
 # Hide third party apps
 if [[ "${config_hide_third_party_apps}" == "1" ]]; then
+	BRENE_FEATURE=hide_third_party_apps
 	packages=$(cmd package list packages -3 | awk -F: '{pkg = pkg (pkg ? "," : "") $2} END {print pkg}')
 	${SUSFS_BIN} set_priority_uid_filter "${packages}"
 fi
 
 # Hide all apps with uid >= 10000
 if [[ "${config_hide_all_apps_with_uid_10000_and_above}" == "1" ]]; then
+	BRENE_FEATURE=hide_all_apps_with_uid_10000_and_above
 	packages=$(awk '$2 >= 10000 {pkg = pkg (pkg ? "," : "") $1} END {print pkg}' /data/system/packages.list)
 	${SUSFS_BIN} set_priority_uid_filter "${packages}"
 fi
 
 # Developer Options
 if [[ "${config_developer_options}" == "1" ]]; then
+	BRENE_FEATURE=developer_options
 	settings put global development_settings_enabled 1
 elif [[ "${config_developer_options}" == "0" ]]; then
 	settings put global development_settings_enabled 0
@@ -447,6 +474,7 @@ fi
 
 # USB Debugging
 if [[ "${config_usb_debugging}" == "1" ]]; then
+	BRENE_FEATURE=usb_debugging
 	settings put global adb_enabled 1
 elif [[ "${config_usb_debugging}" == "0" ]]; then
 	settings put global adb_enabled 0
@@ -454,6 +482,7 @@ fi
 
 # Wireless Debugging
 if [[ "${config_wireless_debugging}" == "1" ]]; then
+	BRENE_FEATURE=wireless_debugging
 	settings put global adb_wifi_enabled 1
 elif [[ "${config_wireless_debugging}" == "0" ]]; then
 	settings put global adb_wifi_enabled 0
@@ -461,16 +490,19 @@ fi
 
 # Disable Child Process Restrictions
 if [[ "${config_disable_child_process_restrictions}" == "1" ]]; then
+	BRENE_FEATURE=disable_child_process_restrictions
 	resetprop -n persist.sys.fflag.override.settings_enable_monitor_phantom_procs false
 fi
 
 # Hide OEM unlocking toggle
 if [[ "${config_hide_oem_unlocking_toggle}" == "1" ]]; then
+	BRENE_FEATURE=hide_oem_unlocking_toggle
 	if_prop_exits_resetprop_n "ro.oem_unlock_supported" "0"
 fi
 
 # Spoof /system/lib64/libstagefright.so
 if [[ "${config_spoof_libstagefright}" == "1" ]]; then
+	BRENE_FEATURE=spoof_libstagefright
 	path=/system/lib64/libstagefright.so
 	file_name=$(basename "${path}")
 	fake_file_path="${PERSISTENT_DIR}/fake_files/${file_name}"
@@ -484,6 +516,7 @@ fi
 
 # Hide LineageOS Strings
 if [[ "${config_hide_lineage_strings}" == "1" ]]; then
+	BRENE_FEATURE=hide_lineage_strings
 	find /system /system_ext /vendor /product \( -iname "*sepolicy.cil" -o -iname "*file_contexts" \) | while read -r path; do
 		file_name=$(basename "${path}")
 		fake_file_path="${PERSISTENT_DIR}/fake_files/${file_name}"
@@ -520,15 +553,18 @@ resetprop -c --force
 
 # Clear ro.* property serial counters again: BRENE and other modules have rewritten props since post-fs-data
 if [[ "${config_prop_serial}" == "1" ]]; then
+	BRENE_FEATURE=prop_serial
 	"${MODDIR}/tools/propserial" >> "${PERSISTENT_DIR}/propserial.log" 2>&1
 fi
 
 if [[ "${config_brene_logs}" == "1" ]]; then
+	BRENE_FEATURE=brene_logs
 	echo "✅ post-boot.sh" >> "${PERSISTENT_DIR}/log.txt"
 fi
 
 # One more pass for props that other modules rewrite later in boot
 if [[ "${config_prop_serial}" == "1" ]]; then
+	BRENE_FEATURE=prop_serial
 	sleep 60
 	"${MODDIR}/tools/propserial" >> "${PERSISTENT_DIR}/propserial.log" 2>&1
 fi
