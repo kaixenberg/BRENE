@@ -504,7 +504,6 @@
 								>Merged from Dev Settings Enforcer. A switch that is on applies its setting right away and again on every boot; switching it off leaves the setting as it
 								is.</span
 							>
-							<span class="card-row__tag--code" id="devsettings-log"></span>
 						</div>
 					</div>
 				</div>
@@ -666,13 +665,6 @@
 							<div class="btn-row btn-row--right">
 								<md-filled-tonal-button id="cuh-add">Add app</md-filled-tonal-button>
 							</div>
-						</div>
-					</div>
-
-					<div class="card-row">
-						<div class="card-row__body">
-							<span class="card-row__title">Log</span>
-							<div class="mono-block" id="cuh-log">_</div>
 						</div>
 					</div>
 				</div>
@@ -1089,7 +1081,6 @@
 								>Resets the update counter that init overrides and resetprop leave on ro.* properties, so rewritten values look freshly set. Runs at post-fs-data, after
 								BRENE's boot stage and 60 s later.</span
 							>
-							<span class="card-row__tag--code" id="propserial-log"></span>
 						</div>
 						<md-switch icons id="prop_serial"></md-switch>
 						<md-ripple></md-ripple>
@@ -1248,6 +1239,28 @@
 				</div>
 				<div class="card-group">
 					<div class="mono-block enabled-config" id="logs"></div>
+				</div>
+
+				<p class="section-label">Feature logs</p>
+				<div class="card-group">
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Cgroup UID Hide</span>
+							<div class="mono-block" id="cuh-log">_</div>
+						</div>
+					</div>
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">PropSerial</span>
+							<div class="mono-block" id="propserial-log"></div>
+						</div>
+					</div>
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Device settings</span>
+							<div class="mono-block" id="devsettings-log"></div>
+						</div>
+					</div>
 				</div>
 			</section>
 		</div>

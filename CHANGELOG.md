@@ -4,6 +4,7 @@
 
 - SuSFS LKM (susfs4ksu-for-lkm): BRENE deletes its previous rule through /proc/susfs_{path,map,open_redirect,kstat} before adding it again, so soft reboots and hot installs no longer stack rules (sus_map holds 64). Each rule is recorded in /data/adb/brene/lkm_rules with the feature that added it; post-fs-data drops them all and post-boot adds back the ones still switched on
 - webui (LKM only): switching a feature off removes its rules at once; the SUSFS page shows BRENE's rule counts next to the kernel's and can remove the rules of every switched-off feature. Built-in SuSFS is unchanged
+- webui: the Cgroup UID Hide, PropSerial and device settings logs moved to the Info page, next to BRENE's own logs
 # v0.0.77-kx3
 
 - add: device settings enforcer (from Dev Settings Enforcer v2.0) under Android > Advanced: cached apps freezer, tethering hardware acceleration, mobile data always active off, predictive back, screen share protections off, force resizable, non-resizable in multi-window, grammatical gender. All off by default; installing over an enabled Dev Settings Enforcer switches on what its settings.conf enforced and disables it

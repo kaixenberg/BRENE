@@ -485,7 +485,7 @@ shTargets.load()
 
 async function loadPropSerialLog() {
 	const r = await exec(`tail -n 1 ${PERSISTENT_DIR}/propserial.log 2>/dev/null`)
-	$('propserial-log').innerText = r.stdout.trim()
+	$('propserial-log').innerText = r.stdout.trim() || 'Nothing logged yet.'
 }
 $('prop_serial').addEventListener('change', async (e) => {
 	const on = e.target.selected
@@ -526,7 +526,7 @@ const applyDevSettings = () => exec(`sh ${MODDIR}/devsettings.sh now`)
 
 async function loadDevSettingsLog() {
 	const r = await exec(`grep -v '^===' ${PERSISTENT_DIR}/devsettings.log 2>/dev/null | tail -n 12`)
-	$('devsettings-log').innerText = r.stdout.trim()
+	$('devsettings-log').innerText = r.stdout.trim() || 'Nothing logged yet.'
 }
 
 for (const id of DEV_SWITCHES) {
