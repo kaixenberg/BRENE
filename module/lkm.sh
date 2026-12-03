@@ -83,9 +83,12 @@ case "$1" in
 		echo "@ledger"
 		[ -f "$LEDGER" ] && sort -u "$LEDGER" | awk '{ c[$1 " " $2]++ } END { for (k in c) print k, c[k] }' | sort
 		echo "@nodes"
-		echo "path $(grep -c '^path=' /proc/susfs_path 2> /dev/null)"
+		# the listing stops after one page (and says so); then the count is a minimum
+		n=$(grep -c '^path=' /proc/susfs_path 2> /dev/null)
+		grep -q '^(truncated' /proc/susfs_path 2> /dev/null && n="$n+"
+		echo "path $n"
 		echo "map $(sed -n 's/^rules: \([0-9]*\/[0-9]*\).*/\1/p' /proc/susfs_map 2> /dev/null)"
-		echo "redirect $(grep -vc '^hooks:\|^(empty)' /proc/susfs_open_redirect 2> /dev/null)"
+		echo "redirect $(grep -Evc '^(hooks:|\(empty\))' /proc/susfs_open_redirect 2> /dev/null)"
 		echo "kstat $(grep -c ' flags=0x' /proc/susfs_kstat 2> /dev/null)"
 		;;
 	*)
