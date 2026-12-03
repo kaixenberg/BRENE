@@ -8,6 +8,7 @@
 #        devsettings.sh boot      settings and device_config again after boot completes
 #        devsettings.sh now       everything, from the WebUI
 #        devsettings.sh entries <switch>   print a switch's entries (used by customize.sh)
+#        devsettings.sh support   print "<switch> 1|0": does this ROM know the setting (WebUI)
 
 PERSISTENT_DIR=${BRENE_DIR:-/data/adb/brene}
 LOG=$PERSISTENT_DIR/devsettings.log
@@ -37,10 +38,50 @@ entries() {
 }
 SWITCHES="cached_apps_freezer grammatical_gender tether_offload mobile_data_always_on_off back_animation screen_share_protections_off force_resizable non_resizable_multi_window"
 
+# Does the ROM know a switch's setting? Settings keys and props are plain
+# strings in the code that reads them, so search the dex of framework.jar,
+# services.jar, the Settings app and SystemUI for the switch's first key (a
+# key in `settings list` proves nothing: this script may have written it).
+# Cached per build in $SUPPORT; until it exists every switch counts as known.
+SUPPORT=$PERSISTENT_DIR/devsettings_support
+key_of() { entries "$1" | head -n 1 | awk '{ print $2 }'; }
+build_support() {
+	fp=$(getprop ro.build.fingerprint)
+	[ "$(head -n 1 "$SUPPORT" 2> /dev/null)" = "$fp" ] && return 0
+	uz=unzip
+	[ -x /data/adb/ksu/bin/busybox ] && uz="/data/adb/ksu/bin/busybox unzip"
+	srcs="/system/framework/framework.jar /system/framework/services.jar"
+	for pkg in com.android.settings com.android.systemui; do
+		srcs="$srcs $(pm path "$pkg" < /dev/null 2> /dev/null | head -n 1 | sed 's/^package://')"
+	done
+	keys=$PERSISTENT_DIR/.devsettings_keys
+	for s in $SWITCHES; do key_of "$s"; done > "$keys"
+	# one streamed pass over all the dex for every key
+	found=$(for j in $srcs; do
+		[ -f "$j" ] || continue
+		for d in $($uz -l "$j" 2> /dev/null | awk '$4 ~ /^classes[0-9]*\.dex$/ { print $4 }'); do
+			$uz -p "$j" "$d" 2> /dev/null
+		done
+	done | grep -aoF -f "$keys" | sort -u)
+	rm -f "$keys"
+	# no key at all: the code couldn't be read, so don't grey anything out
+	[ -n "$found" ] || return 1
+	{
+		echo "$fp"
+		for s in $SWITCHES; do
+			echo "$found" | grep -qxF "$(key_of "$s")" && echo "$s 1" || echo "$s 0"
+		done
+	} > "$SUPPORT.new" && mv -f "$SUPPORT.new" "$SUPPORT"
+}
+supported() {
+	[ "$(head -n 1 "$SUPPORT" 2> /dev/null)" = "$(getprop ro.build.fingerprint)" ] || return 0
+	! grep -qx "$1 0" "$SUPPORT"
+}
+
 enabled_entries() {
 	for s in $SWITCHES; do
 		eval "v=\$config_dev_$s"
-		[ "$v" = 1 ] && entries "$s"
+		[ "$v" = 1 ] && supported "$s" && entries "$s"
 	done
 }
 
@@ -70,6 +111,13 @@ if [ "$STAGE" = entries ]; then
 	entries "$2"
 	exit 0
 fi
+if [ "$STAGE" = support ]; then
+	build_support
+	for s in $SWITCHES; do
+		supported "$s" && echo "$s 1" || echo "$s 0"
+	done
+	exit 0
+fi
 
 [ -n "$(enabled_entries)" ] || exit 0
 
@@ -85,6 +133,7 @@ case "$STAGE" in
 			i=$((i + 1))
 			[ $i -ge 900 ] && break
 		done
+		build_support
 		apply settings-ready settings
 		;;
 	boot)

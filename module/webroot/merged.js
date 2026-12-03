@@ -532,6 +532,20 @@ const DEV_SWITCHES = [
 ]
 const applyDevSettings = () => exec(`sh ${MODDIR}/devsettings.sh now`)
 
+// Grey out switches whose setting this ROM doesn't have (devsettings.sh looks
+// for the key in the framework, Settings and SystemUI code; it skips them too).
+;(async () => {
+	const [r, cfg] = await Promise.all([exec(`sh ${MODDIR}/devsettings.sh support`), readConfig()])
+	for (const line of r.stdout.split('\n')) {
+		const [name, ok] = line.trim().split(' ')
+		const sw = $(`dev_${name}`)
+		if (!sw || ok !== '0') continue
+		const on = cfg[`config_dev_${name}`] === '1'
+		gateSwitch(sw, cfg, on ? "This ROM doesn't have this setting, so it isn't applied; switch it off" : "This ROM doesn't have this setting")
+		if (name === 'grammatical_gender') $('dev_grammatical_gender_value').disabled = true
+	}
+})()
+
 async function loadDevSettingsLog() {
 	const r = await exec(`grep -v '^===' ${PERSISTENT_DIR}/devsettings.log 2>/dev/null | tail -n 12`)
 	$('devsettings-log').innerText = r.stdout.trim() || 'Nothing logged yet.'

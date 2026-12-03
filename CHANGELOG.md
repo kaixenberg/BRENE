@@ -5,6 +5,7 @@
 - fix: Cgroup UID Hide after a soft reboot said none of the target apps were installed. sys.boot_completed stays 1 across a soft reboot, so the watcher scanned before the new package manager answered; it now waits for it and retries every 5 s while it doesn't answer
 - fix: Cgroup UID Hide "Check now" could do nothing; the watcher also checks for a rescan request and a dead inotifyd every 30 s, and the WebUI waits for the watcher's answer and shows it
 - fix: Cgroup UID Hide "Restart watcher" could say it couldn't start while the new watcher came up; it now goes by whether a new watcher appears
+- Android > Advanced: a setting this ROM doesn't have is greyed out and no longer applied. BRENE looks for its key in the framework, services, Settings and SystemUI code once per build (e.g. predictive back's enable_back_animation is gone on Android 16 / HyperOS 3)
 
 # v0.0.77-kx4
 
