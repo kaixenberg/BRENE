@@ -6,16 +6,17 @@ More information soon.
 
 ## BRENE+ (this fork)
 
-BRENE+ is a fork of [rrr333nnn333/BRENE](https://github.com/rrr333nnn333/BRENE) that absorbs four
+BRENE+ is a fork of [rrr333nnn333/BRENE](https://github.com/rrr333nnn333/BRENE) that absorbs five
 small modules. It keeps `id=brene`, so it installs over upstream BRENE, and its
 `updateJson` points here. Every merged feature has its own switch and is off by
-default; with all four off, BRENE behaves exactly like upstream.
+default; with all of them off, BRENE behaves exactly like upstream.
 
 | Switch (WebUI page) | From | What it does |
 | --- | --- | --- |
 | Hide cgroup UID folders (Hiding) | [CgroupUidHide](https://github.com/kaixenberg/CgroupUidHide) v3.4 | Only useful where SELinux lets apps look into `/sys/fs/cgroup/apps` (e.g. HyperOS); the WebUI asks the kernel (`/sys/fs/selinux/access`) and greys it out elsewhere. Watcher (`cgroupuidhide.sh`) that adds SuSFS `sus_path_loop` entries for `/sys/fs/cgroup/apps/uid_N` of every app the watched apps can't see. Targets, status, Check now, Restart watcher and log are on the Hiding page. State lives in `/data/adb/brene/cgroupuidhide/`. |
 | Hide LineageOS services (ROM) | [ServiceHiderZygisk](https://github.com/kaixenberg/ServiceHiderZygisk) v1.2 | ZygoteLoader Zygisk library + dex (`servicehider/`, source in `src/servicehider/`). The app list (`/data/adb/brene/service_hider_targets.txt`) replaces the `packages/<pkg>` marker files; `servicehider.sh` puts the library and markers in place at post-fs-data, or removes them when off. Reboot to apply. |
 | Clear ro.* property serials (ROM) | [PropSerial](https://github.com/kaixenberg/PropSerial) v1 | Runs `tools/propserial` (source in `src/propserial/`) at post-fs-data, after the post-boot stage, and 60 s later. Log: `/data/adb/brene/propserial.log`. |
+| Android > Advanced: cached apps freezer, tethering offload, mobile data always on off, predictive back, screen share protections off, force resizable, non-resizable multi-window, grammatical gender | Dev Settings Enforcer v2.0 | `devsettings.sh` applies each switched-on entry: props at post-fs-data, settings/device_config as soon as `settings` works (service.sh) and again after boot. Switching one off stops enforcing it and leaves the value as is. Log: `/data/adb/brene/devsettings.log`. |
 | Drop shell → su transition (ROM) | [NoAdbRoot](https://github.com/kaixenberg/NoAdbRoot) v1 | `ksud sepolicy patch "deny shell su process transition"` at post-fs-data. Switching it off takes a reboot. |
 
 Installing this over a device that has one of those modules enabled switches the

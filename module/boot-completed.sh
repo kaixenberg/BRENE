@@ -75,6 +75,9 @@ fi
 # Run post-boot stage
 sh "${MODDIR}/post-boot.sh" &
 
+# Device settings enforcer: settings and device_config again once boot completed
+sh "${MODDIR}/devsettings.sh" boot > /dev/null 2>&1 &
+
 # Cgroup UID Hide watcher (merged from CgroupUidHide)
 if [[ "${config_cgroup_uid_hide}" == "1" ]]; then
 	setsid sh "${MODDIR}/cgroupuidhide.sh" < /dev/null > /dev/null 2>&1 &

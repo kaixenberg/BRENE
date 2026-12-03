@@ -44,6 +44,8 @@ chmod +x "${MODPATH}/remove_sus_dir.sh"
 chmod +x "${MODPATH}/remove_ksu_directory.sh"
 chmod +x "${MODPATH}/cgroupuidhide.sh"
 chmod +x "${MODPATH}/servicehider.sh"
+chmod +x "${MODPATH}/devsettings.sh"
+chmod +x "${MODPATH}/service.sh"
 chmod 755 "${MODPATH}/tools/propserial"
 chmod 755 "${DEST_BIN_DIR}/susfs"
 ln -sf "${DEST_BIN_DIR}/susfs" "${DEST_BIN_DIR}/sus"       # For development
@@ -101,7 +103,7 @@ done
 
 # Merged features whose config key is new on this device (see below)
 new_keys=""
-for key in config_cgroup_uid_hide config_service_hider config_prop_serial config_no_adb_root; do
+for key in config_cgroup_uid_hide config_service_hider config_prop_serial config_no_adb_root config_dev_cached_apps_freezer; do
 	grep -q "^${key}=" "${PERSISTENT_DIR}/config.sh" 2> /dev/null || new_keys="${new_keys} ${key}"
 done
 
@@ -171,6 +173,29 @@ adopt config_service_hider servicehiderzygisk
 
 adopt config_prop_serial propserial
 adopt config_no_adb_root noadbroot
+
+# Dev Settings Enforcer: switch on each setting its settings.conf enforces
+DSE="${KSU_MODULES_DIR}/dev_settings_enforcer"
+case " ${new_keys} " in *" config_dev_cached_apps_freezer "*) dse_new=1 ;; *) dse_new=0 ;; esac
+if [[ "${dse_new}" == 1 ]] && standalone_active dev_settings_enforcer && [[ -f "${DSE}/settings.conf" ]]; then
+	conf=$(grep -v '^[[:space:]]*#' "${DSE}/settings.conf" | awk 'NF { $1 = $1; print }')
+	for s in cached_apps_freezer tether_offload mobile_data_always_on_off back_animation screen_share_protections_off force_resizable non_resizable_multi_window; do
+		ok=1
+		for line in $(sh "${MODPATH}/devsettings.sh" entries "${s}" | tr ' ' '|'); do
+			echo "${conf}" | grep -qxF "$(echo "${line}" | tr '|' ' ')" || ok=0
+		done
+		[[ "${ok}" == 1 ]] && sed -i "s/^config_dev_${s}=.*/config_dev_${s}=1/" "${PERSISTENT_DIR}/config.sh"
+	done
+	gender=$(echo "${conf}" | awk '$1 == "prop" && $2 == "persist.sys.grammatical_gender" { print $3 }' | tail -n 1)
+	case "${gender}" in
+		0 | 1 | 2 | 3)
+			sed -i "s/^config_dev_grammatical_gender=.*/config_dev_grammatical_gender=1/" "${PERSISTENT_DIR}/config.sh"
+			sed -i "s/^config_dev_grammatical_gender_value=.*/config_dev_grammatical_gender_value=${gender}/" "${PERSISTENT_DIR}/config.sh"
+			;;
+	esac
+	touch "${DSE}/disable"
+	echo "[✅] Took over dev_settings_enforcer: its settings are now BRENE switches (Android page), standalone module disabled"
+fi
 
 # Load the merged config to apply what doesn't need a reboot
 source "${PERSISTENT_DIR}/config.sh"

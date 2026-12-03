@@ -50,6 +50,17 @@ config_service_hider=0
 config_prop_serial=0
 config_no_adb_root=0
 
+# Device settings enforcer (merged from Dev Settings Enforcer, off = not touched)
+config_dev_cached_apps_freezer=0
+config_dev_grammatical_gender=0
+config_dev_grammatical_gender_value=0
+config_dev_tether_offload=0
+config_dev_mobile_data_always_on_off=0
+config_dev_back_animation=0
+config_dev_screen_share_protections_off=0
+config_dev_force_resizable=0
+config_dev_non_resizable_multi_window=0
+
 config_custom_uname_kernel_release='default'
 config_custom_uname_kernel_version='default'
 CURRENT_YEAR=''

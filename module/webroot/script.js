@@ -89,6 +89,14 @@ const configs = [
 	{ id: 'service_hider' },
 	{ id: 'prop_serial' },
 	{ id: 'no_adb_root' },
+	{ id: 'dev_cached_apps_freezer' },
+	{ id: 'dev_grammatical_gender' },
+	{ id: 'dev_tether_offload' },
+	{ id: 'dev_mobile_data_always_on_off' },
+	{ id: 'dev_back_animation' },
+	{ id: 'dev_screen_share_protections_off' },
+	{ id: 'dev_force_resizable' },
+	{ id: 'dev_non_resizable_multi_window' },
 ]
 
 // Open URLs

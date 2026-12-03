@@ -420,6 +420,93 @@
 						<md-switch icons id="disable_child_process_restrictions"></md-switch>
 						<md-ripple></md-ripple>
 					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Suspend execution for cached apps</span>
+							<span class="card-row__sub">Enforces global cached_apps_freezer=enabled, device_config activity_manager_native_boot/use_freezer=true and its persist prop</span>
+						</div>
+						<md-switch icons id="dev_cached_apps_freezer"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Tethering hardware acceleration</span>
+							<span class="card-row__sub">Enforces global tether_offload_disabled=0</span>
+						</div>
+						<md-switch icons id="dev_tether_offload"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Keep "Mobile data always active" off</span>
+							<span class="card-row__sub">Enforces global mobile_data_always_on=0</span>
+						</div>
+						<md-switch icons id="dev_mobile_data_always_on_off"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Predictive back animations</span>
+							<span class="card-row__sub">Enforces global enable_back_animation=1</span>
+						</div>
+						<md-switch icons id="dev_back_animation"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Disable screen share protections</span>
+							<span class="card-row__sub">Enforces global disable_screen_share_protections_for_apps_and_notifications=1</span>
+						</div>
+						<md-switch icons id="dev_screen_share_protections_off"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Force activities to be resizable</span>
+							<span class="card-row__sub">Enforces global force_resizable_activities=1</span>
+						</div>
+						<md-switch icons id="dev_force_resizable"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Enable non-resizable in multi-window</span>
+							<span class="card-row__sub">Enforces global enable_non_resizable_multi_window=1</span>
+						</div>
+						<md-switch icons id="dev_non_resizable_multi_window"></md-switch>
+						<md-ripple></md-ripple>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__title">Grammatical gender</span>
+							<span class="card-row__sub">Enforces persist.sys.grammatical_gender at post-fs-data (takes effect after a reboot)</span>
+							<md-outlined-select id="dev_grammatical_gender_value" label="Gender">
+								<md-select-option value="0"><div slot="headline">Unspecified</div></md-select-option>
+								<md-select-option value="1"><div slot="headline">Neuter</div></md-select-option>
+								<md-select-option value="2"><div slot="headline">Feminine</div></md-select-option>
+								<md-select-option value="3"><div slot="headline">Masculine</div></md-select-option>
+							</md-outlined-select>
+						</div>
+						<md-switch icons id="dev_grammatical_gender"></md-switch>
+					</div>
+
+					<div class="card-row">
+						<div class="card-row__body">
+							<span class="card-row__sub"
+								>Merged from Dev Settings Enforcer. A switch that is on applies its setting right away and again on every boot; switching it off leaves the setting as it
+								is.</span
+							>
+							<span class="card-row__tag--code" id="devsettings-log"></span>
+						</div>
+					</div>
 				</div>
 			</section>
 

@@ -111,6 +111,9 @@ if [[ "${config_spoof_vendor_security_patch_level_property}" == "1" ]]; then
 	spoof_vendor_security_patch_level_property
 fi
 
+# Device settings enforcer: props, before system_server reads them
+sh "${MODDIR}/devsettings.sh" prop > /dev/null 2>&1
+
 # ServiceHider: put the Zygisk library and app markers in place (or remove them) before zygote starts
 sh "${MODDIR}/servicehider.sh" > /dev/null 2>&1
 

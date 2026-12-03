@@ -508,3 +508,50 @@ $('no_adb_root').addEventListener('change', async (e) => {
 	const r = await exec(`${setKey('no_adb_root', true)} && ksud sepolicy patch "deny shell su process transition"`)
 	toast(r.errno ? r.stderr || 'Failed' : 'Applied, reboot not required')
 })
+
+// ---------------------------------------------------------------------------
+// Device settings enforcer (Android page, merged from Dev Settings Enforcer)
+
+const DEV_SWITCHES = [
+	'dev_cached_apps_freezer',
+	'dev_grammatical_gender',
+	'dev_tether_offload',
+	'dev_mobile_data_always_on_off',
+	'dev_back_animation',
+	'dev_screen_share_protections_off',
+	'dev_force_resizable',
+	'dev_non_resizable_multi_window',
+]
+const applyDevSettings = () => exec(`sh ${MODDIR}/devsettings.sh now`)
+
+async function loadDevSettingsLog() {
+	const r = await exec(`grep -v '^===' ${PERSISTENT_DIR}/devsettings.log 2>/dev/null | tail -n 12`)
+	$('devsettings-log').innerText = r.stdout.trim()
+}
+
+for (const id of DEV_SWITCHES) {
+	$(id).addEventListener('change', async (e) => {
+		const on = e.target.selected
+		await exec(setKey(id, on))
+		if (!on) return toast('No longer enforced; the current value stays')
+		const r = await applyDevSettings()
+		toast(r.errno ? r.stderr || 'Failed' : id === 'dev_grammatical_gender' ? 'Applied, reboot to take effect' : 'Applied, reboot not required')
+		loadDevSettingsLog()
+	})
+}
+
+;(async () => {
+	const select = $('dev_grammatical_gender_value')
+	const cfg = await readConfig()
+	select.value = /^[0-3]$/.test(cfg.config_dev_grammatical_gender_value || '') ? cfg.config_dev_grammatical_gender_value : '0'
+	select.addEventListener('change', async () => {
+		if (!/^[0-3]$/.test(select.value)) return
+		await exec(`sed -i "s/^config_dev_grammatical_gender_value=.*/config_dev_grammatical_gender_value=${select.value}/" ${CONFIG}`)
+		if ($('dev_grammatical_gender').selected) {
+			await applyDevSettings()
+			toast('Saved, reboot to take effect')
+			loadDevSettingsLog()
+		} else toast('Saved')
+	})
+	loadDevSettingsLog()
+})()

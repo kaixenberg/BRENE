@@ -1,5 +1,9 @@
 # Changelog
 
+# v0.0.77-kx3
+
+- add: device settings enforcer (from Dev Settings Enforcer v2.0) under Android > Advanced: cached apps freezer, tethering hardware acceleration, mobile data always active off, predictive back, screen share protections off, force resizable, non-resizable in multi-window, grammatical gender. All off by default; installing over an enabled Dev Settings Enforcer switches on what its settings.conf enforced and disables it
+
 # v0.0.77-kx2
 
 - Renamed to BRENE+, kaixenberg added to the authors
