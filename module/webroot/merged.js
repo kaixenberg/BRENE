@@ -383,6 +383,7 @@ const cuhTargets = new AppList({
 	onSaved: () => setTimeout(loadCuh, 7000), // the watcher picks the change up within seconds
 })
 let watcherPid = null
+const cuhState = { status: {} }
 
 async function loadCuh() {
 	const r = await exec(`
@@ -393,7 +394,7 @@ async function loadCuh() {
 		[ "$b" = "$(cat /proc/sys/kernel/random/boot_id)" ] && grep -q cgroupuidhide /proc/$p/cmdline 2>/dev/null && echo "running $p" || echo stopped
 		echo "@log"; tail -n 30 log 2>/dev/null`)
 	const sec = sections(r.stdout)
-	const st = Object.fromEntries((sec.status || []).filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
+	const st = (cuhState.status = Object.fromEntries((sec.status || []).filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)])))
 	const proc = (sec.proc || ['stopped'])[0]
 	const running = proc.startsWith('running')
 	watcherPid = running ? proc.split(' ')[1] : null
@@ -414,10 +415,20 @@ async function loadCuh() {
 }
 
 $('cuh-add').addEventListener('click', () => openPicker(cuhTargets))
+// The watcher picks up the rescan request (inotify, or its 30 s poll) and
+// writes a fresh status; wait for that instead of guessing.
 $('cuh-rescan').addEventListener('click', async () => {
+	await loadCuh()
+	if (!watcherPid) return toast("The watcher isn't running; tap Start watcher")
+	const before = cuhState.status.time
 	await exec(`mkdir -p ${CUH} && touch ${CUH}/rescan`)
 	toast('Checking…')
-	setTimeout(loadCuh, 7000)
+	for (let i = 0; i < 24; i++) {
+		await sleep(1500)
+		await loadCuh()
+		if (cuhState.status.time !== before) return toast(cuhState.status.text || 'Checked')
+	}
+	toast("The watcher didn't answer; try Restart watcher")
 })
 $('cuh-restart').addEventListener('click', async () => {
 	const cfg = await readConfig()
@@ -426,13 +437,10 @@ $('cuh-restart').addEventListener('click', async () => {
 	const old = watcherPid
 	btn.disabled = true
 	toast('Starting the watcher…')
+	// Judge by whether a new watcher shows up, not by exec's result: the start
+	// command can report an error (the old watcher being killed under it) while
+	// the new watcher comes up fine.
 	const r = await exec(startWatcher)
-	if (r.errno) {
-		toast(`Couldn't start: ${r.stderr}`)
-		btn.disabled = false
-		return
-	}
-	// The new watcher replaces the old one and needs a few seconds to report in.
 	for (let i = 0; i < 12; i++) {
 		await sleep(1500)
 		await loadCuh()
@@ -442,7 +450,7 @@ $('cuh-restart').addEventListener('click', async () => {
 			return
 		}
 	}
-	toast("The watcher didn't start; see the log")
+	toast(r.errno && r.stderr ? `Couldn't start: ${r.stderr}` : "The watcher didn't start; see the log")
 	btn.disabled = false
 })
 $('cgroup_uid_hide').addEventListener('change', async (e) => {

@@ -1,5 +1,11 @@
 # Changelog
 
+# v0.0.77-kx5
+
+- fix: Cgroup UID Hide after a soft reboot said none of the target apps were installed. sys.boot_completed stays 1 across a soft reboot, so the watcher scanned before the new package manager answered; it now waits for it and retries every 5 s while it doesn't answer
+- fix: Cgroup UID Hide "Check now" could do nothing; the watcher also checks for a rescan request and a dead inotifyd every 30 s, and the WebUI waits for the watcher's answer and shows it
+- fix: Cgroup UID Hide "Restart watcher" could say it couldn't start while the new watcher came up; it now goes by whether a new watcher appears
+
 # v0.0.77-kx4
 
 - SuSFS LKM (susfs4ksu-for-lkm): BRENE deletes its previous rule through /proc/susfs_{path,map,open_redirect,kstat} before adding it again, so soft reboots and hot installs no longer stack rules (sus_map holds 64). Each rule is recorded in /data/adb/brene/lkm_rules with the feature that added it; post-fs-data drops them all and post-boot adds back the ones still switched on

@@ -94,8 +94,22 @@ if [ "$(head -n 1 "$HIDDEN" 2>/dev/null)" != "$BOOT" ]; then
     : > "$LOG"
 fi
 
+# The package manager answers `cmd package` (as root and as the target's UID).
+pm_ready() {
+    cmd package list packages -U android < /dev/null 2>/dev/null | grep -q '^package:android uid:'
+}
+
 status waiting "Waiting for boot to finish"
 until [ "$(getprop sys.boot_completed)" = 1 ]; do sleep 5; done
+# sys.boot_completed stays 1 across a soft reboot (only userspace restarts), so
+# also wait for the new system_server's package manager.
+status waiting "Waiting for the package manager"
+i=0
+until pm_ready; do
+    sleep 2; i=$((i + 1))
+    [ "$i" = 150 ] && log "package manager not answering after 5 min; going on"
+    [ "$i" -ge 150 ] && break
+done
 [ -d "$CG" ] || { status error "$CG doesn't exist on this ROM"; log "$CG missing, exiting"; exit 1; }
 
 # SuSFS may be a module that loads late, so keep checking instead of giving up.
@@ -163,6 +177,14 @@ refresh() {
 }
 
 check() {
+    # An empty list means the package manager isn't answering (soft reboot,
+    # system_server restart): not "no targets installed". Ask to retry soon.
+    if ! pm_ready; then
+        RETRY=1
+        status waiting "Waiting for the package manager"
+        return
+    fi
+    RETRY=0
     : > "$CONF/.watched"
     n=0; failed=0; NEW=""
     for uid in $(invisible); do
@@ -209,6 +231,7 @@ stopped() {
 # The module folder: disable or remove flags. BRENE's folder: config.sh, so
 # switching the feature off stops the watcher.
 INO=""
+RETRY=0
 start_inotifyd() {
     [ -n "$INO" ] && kill "$INO" 2>/dev/null
     set -- "$CG:n" /data/system:wy "$CONF:wyn" "$PERSISTENT_DIR:wyn"
@@ -220,6 +243,10 @@ start_inotifyd() {
     "$bb" inotifyd - "$@" < /dev/null > "$FIFO" 2>/dev/null &
     INO=$!
     echo "$BOOT $$ $INO" > "$CONF/pid"
+}
+# inotifyd still running? (kill -0 succeeds on a zombie; its cmdline is empty)
+ino_alive() {
+    grep -q inotifyd "/proc/$INO/cmdline" 2>/dev/null
 }
 # Handle one event. Returns 0 when it calls for a full check.
 on_event() {   # $1 = dir, $2 = name
@@ -258,13 +285,20 @@ while :; do
     rm -f "$CONF/rescan"
     # stdin must not be the event FIFO: `cmd` returns nothing when it is.
     check </dev/null
-    kill -0 "$INO" 2>/dev/null || { log "inotifyd exited, restarting it"; start_inotifyd; }
+    ino_alive || { log "inotifyd exited, restarting it"; start_inotifyd; }
 
-    # Sleep until a relevant event or the backstop timeout. After one, wait for
-    # the burst to settle so an install or a config save is handled once.
-    deadline=$((SECONDS + BACKSTOP))
-    while left=$((deadline - SECONDS)); [ "$left" -gt 0 ] &&
-          read -t "$left" -r ev dir name <&3; do
+    # Sleep until a relevant event or the backstop timeout (5 s while the
+    # package manager isn't answering). After one, wait for the burst to settle
+    # so an install or a config save is handled once. Wake every 30 s anyway, so
+    # a `rescan` request or a dead inotifyd is seen even if no event comes.
+    if [ "$RETRY" = 1 ]; then deadline=$((SECONDS + 5)); else deadline=$((SECONDS + BACKSTOP)); fi
+    while left=$((deadline - SECONDS)); [ "$left" -gt 0 ]; do
+        [ "$left" -gt 30 ] && left=30
+        if ! read -t "$left" -r ev dir name <&3; then
+            [ -e "$CONF/rescan" ] && break
+            ino_alive || break
+            continue
+        fi
         on_event "$dir" "$name" </dev/null || continue
         # Let the burst settle, still handling folder creations as they come.
         while read -t "$SETTLE" -r ev dir name <&3; do
