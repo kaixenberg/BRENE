@@ -1,5 +1,13 @@
 # Changelog
 
+# v0.0.79-kx1
+
+- Merged upstream BRENE v0.0.78, v0.0.79 and the commits after it: Hide ADB socket, Expose sus paths to root allowed apps, verified boot hash spoofing (back, at post-fs-data), BreZygisk Unmount, all Vector Zygisk libraries hidden, com.resukisu.resukisu.dev directories, new entries in the detectable modules list
+- "Hide third party apps" is gone upstream. If it was on, installing this switches on its replacement, "Hide all app uids >= 10000"
+- The new rules are in the SuSFS LKM ledger, so switching Hide ADB socket or Hide Vector Injection off removes them at once
+- webui: "Expose sus paths to root allowed apps" is greyed out where SuSFS has no SUS_PATH_UID_FILTER
+- fix: "Expose sus paths to root allowed apps" passed empty entries to SuSFS when the allowlist or the custom list was empty
+
 # v0.0.77-kx5
 
 - fix: Cgroup UID Hide after a soft reboot said none of the target apps were installed. sys.boot_completed stays 1 across a soft reboot, so the watcher scanned before the new package manager answered; it now waits for it and retries every 5 s while it doesn't answer
@@ -33,12 +41,13 @@
 
 # Supports SUSFS 2.2.0, 2.3.0, 2.4.0 and 2.4.0+ (2.5.0?)
 
-- add: exceptions to /data/local/tmp hiding (#72)
-- webui: update PlayIntegrityFork module id
-- webui: add zygisk-detach module to Incompatible/Untested modules
-- add: Remove suspicious directories in /sdcard/Android/[data | media | obb]
-- improve: Hide KernelSU directories: add support to the new SukiSU Nova package name
-- fix: add executable permission to remove_sus_dir.sh file
-- add: Hide Gapps
-- add: exceptions to "Hide non-standard /sdcard paths"
-- improve: run "Remove Custom ROM and PIF properties" after /storage/emulated/0/Android is accessible
+- Revert "drop: Spoof verified boot hash property"
+- improve: move Verified Boot Hash Property spoofing to post-fs-data stage
+- add: BreZygisk Unmount toggle
+- disable: Hide third party apps
+- webui: fix: BreZygisk Unmount file not being created
+- add: Hide ADB socket
+- improve: Hide KernelSU directories: add com.resukisu.resukisu.dev package name
+- webui: add BetterKnownInstalled (BKI) module (detectable module)
+- webui: update the Integrity Box module id
+- webui: minor changes

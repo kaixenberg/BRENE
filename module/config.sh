@@ -8,10 +8,11 @@ config_su_compat=1
 config_spoof_uname=1
 config_selinux_hide=1
 config_kernel_umount=1
+config_hide_adb_socket=1
 config_shrink_buffer_size=1
 config_hide_custom_recovery=1
 config_hide_ksu_directories=1
-config_hide_third_party_apps=1
+# config_hide_third_party_apps=1
 config_enable_avc_log_spoofing=1
 config_hide_sus_mnts_for_non_su_procs=1
 config_fix_data_local_tmp_inconsistencies=1
@@ -21,6 +22,8 @@ config_spoof_vendor_security_patch_level_property=1
 config_disable_child_process_restrictions=1
 config_hide_oem_unlocking_toggle=1
 config_hide_vector_injection=1
+config_hide_all_apps_with_uid_10000_and_above=1
+config_expose_sus_paths_to_root_allowed_apps=1
 
 config_pif_props=0
 config_rom_props=0
@@ -42,7 +45,6 @@ config_hide_custom_rom_paths=0
 config_hide_custom_rom_paths_2=0
 config_hide_framework_res_apk=0
 config_spoof_cmdline_or_bootconfig=0
-config_hide_all_apps_with_uid_10000_and_above=0
 
 # Merged from kaixenberg modules (off = BRENE's own behaviour)
 config_cgroup_uid_hide=0
@@ -61,6 +63,7 @@ config_dev_screen_share_protections_off=0
 config_dev_force_resizable=0
 config_dev_non_resizable_multi_window=0
 
+config_spoof_verified_boot_hash=''
 config_custom_uname_kernel_release='default'
 config_custom_uname_kernel_version='default'
 CURRENT_YEAR=''

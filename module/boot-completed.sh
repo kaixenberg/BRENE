@@ -13,21 +13,6 @@ CUSTOM_ROM_NAMES="lineage|infinity|evolution|crdroid|mistos|axion|pixelos|rising
 # Load config
 [[ -e "${PERSISTENT_DIR}/config.sh" ]] && source "${PERSISTENT_DIR}/config.sh"
 
-# Update Description
-susfs_total_features=10
-susfs_variant=$(${SUSFS_BIN} show variant)
-susfs_version=$(${SUSFS_BIN} show version)
-susfs_features_number=$(${SUSFS_BIN} show enabled_features | wc -l)
-kernel_version=$(cat /proc/version | awk '{print $3}' | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+')
-description="Root hiding module for KernelSU with SUSFS support and more"
-if [[ "${susfs_version}" == "v2"* ]]; then
-	status="Active ✅"
-	${KSU_BIN} module config set override.description "[Status: ${status} | Kernel Version: ${kernel_version} | SUSFS: ${susfs_version} (${susfs_variant}) | SUSFS Kernel Features: ${susfs_features_number}/${susfs_total_features} enabled] ${description}"
-else
-	status="Not Working ❌"
-	${KSU_BIN} module config set override.description "[Status: ${status} | Kernel Version: ${kernel_version} | SUSFS: ${susfs_version} (${susfs_variant}) | SUSFS Kernel Features: ${susfs_features_number}/${susfs_total_features} enabled] ${description}"
-fi
-
 # SU Compat
 if [[ "${config_su_compat}" == "1" ]]; then
 	${KSU_BIN} feature set su_compat 1
@@ -66,12 +51,13 @@ if [[ "${config_shrink_buffer_size}" == "1" ]]; then
 	logcat -G 64K
 fi
 
-# Hide Vector Injection (Xposed Framework)
-if [[ "${config_hide_vector_injection}" == "1" ]]; then
-	BRENE_FEATURE=hide_vector_injection
-	brene_sus_map "/data/adb/modules/zygisk_vector/zygisk/arm64-v8a.so"
-	brene_sus_map "/data/adb/modules/zygisk_vector/zygisk/armeabi-v7a.so"
+# Hide ADB socket
+if [[ "${config_hide_adb_socket}" == "1" ]]; then
+	BRENE_FEATURE=hide_adb_socket
+	brene_sus_path_loop "/dev/socket/adbd"
 fi
+
+update_module_description "Waiting for post-boot stage ⏱️"
 
 # Run post-boot stage
 sh "${MODDIR}/post-boot.sh" &

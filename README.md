@@ -34,8 +34,8 @@ ServiceHider's `packages/`), and disables the standalone module.
 The WebUI also checks what the installed SuSFS supports (`ksu_susfs show
 enabled_features`, `/proc/config.gz`, the CLI's usage text, the LKM's
 `/proc/susfs_path`) and greys out options that need a missing feature:
-PRIORITY_UID_FILTER (hide third-party apps / all apps with uid ≥ 10000),
-SUS_PATH_UID_FILTER, OPEN_REDIRECT with its uid scheme (hosts, libstagefright,
+PRIORITY_UID_FILTER (hide all app uids ≥ 10000), SUS_PATH_UID_FILTER (expose
+sus paths to root allowed apps), OPEN_REDIRECT with its uid scheme (hosts, libstagefright,
 LineageOS strings), and `add_sus_path_loop` (Cgroup UID Hide, PATH LOOP tab).
 
 Build the zip with `./build.sh` (needs `python3`; set `ANDROID_NDK_HOME` to rebuild `propserial`).

@@ -60,7 +60,8 @@ const CAPS = {
 
 // Switches that call a uid-based susfs subcommand, by the capability they need.
 const GATED_SWITCHES = {
-	priority_uid_filter: ['hide_third_party_apps', 'hide_all_apps_with_uid_10000_and_above'],
+	priority_uid_filter: ['hide_all_apps_with_uid_10000_and_above'],
+	sus_path_uid_filter: ['expose_sus_paths_to_root_allowed_apps'],
 	open_redirect: ['spoof_hosts', 'spoof_libstagefright', 'hide_lineage_strings'],
 	sus_path_loop: ['cgroup_uid_hide'],
 }

@@ -450,14 +450,13 @@ if [[ "${config_hide_suspicious_pty}" == "1" ]]; then
 	done
 fi
 
-# Hide third party apps
-if [[ "${config_hide_third_party_apps}" == "1" ]]; then
-	BRENE_FEATURE=hide_third_party_apps
-	packages=$(cmd package list packages -3 | awk -F: '{pkg = pkg (pkg ? "," : "") $2} END {print pkg}')
-	${SUSFS_BIN} set_priority_uid_filter "${packages}"
-fi
+# # Hide third party apps
+# if [[ "${config_hide_third_party_apps}" == "1" ]]; then
+# 	packages=$(cmd package list packages -3 | awk -F: '{pkg = pkg (pkg ? "," : "") $2} END {print pkg}')
+# 	${SUSFS_BIN} set_priority_uid_filter "${packages}"
+# fi
 
-# Hide all apps with uid >= 10000
+# Hide all app uids >= 10000
 if [[ "${config_hide_all_apps_with_uid_10000_and_above}" == "1" ]]; then
 	BRENE_FEATURE=hide_all_apps_with_uid_10000_and_above
 	packages=$(awk '$2 >= 10000 {pkg = pkg (pkg ? "," : "") $1} END {print pkg}' /data/system/packages.list)
@@ -548,8 +547,40 @@ if [[ "${config_hide_lineage_strings}" == "1" ]]; then
 	brene_open_redirect "${path}" "${fake_file_path}" '3'
 fi
 
+# Hide Vector Injection (Xposed Framework)
+if [[ "${config_hide_vector_injection}" == "1" ]]; then
+	BRENE_FEATURE=hide_vector_injection
+	for i in /data/adb/modules/zygisk_vector/zygisk/*; do
+		[ -e "${i}" ] || continue
+
+		brene_sus_map "${i}"
+	done
+fi
+
+# Expose sus paths to root allowed apps
+if [[ "${config_expose_sus_paths_to_root_allowed_apps}" == "1" ]]; then
+	previous_line=""
+	package_names=""
+	for line in $(strings /data/adb/ksu/.allowlist); do
+		if [[ "${line}" == "u:r:ksu:s0" && "${previous_line}" != "u:r:ksu:s0" ]]; then
+			if [[ -z "${package_names}" ]]; then
+				package_names="$previous_line"
+			else
+				package_names="$package_names,$previous_line"
+			fi
+		fi
+
+		previous_line="${line}"
+	done
+
+	# Join with the user's own list, without empty entries when either is empty
+	package_names=$(printf '%s,%s' "${package_names}" "$(head -n 1 "${PERSISTENT_DIR}/custom_sus_path_uid_filter.txt" 2> /dev/null)" | tr ',' '\n' | tr -d ' \t\r' | awk 'NF && !seen[$0]++' | paste -sd, -)
+	[[ -n "${package_names}" ]] && ${SUSFS_BIN} set_sus_path_uid_filter "${package_names}"
+fi
+
 update_config_date
 resetprop -c --force
+update_module_description "Active ✅"
 
 # Clear ro.* property serial counters again: BRENE and other modules have rewritten props since post-fs-data
 if [[ "${config_prop_serial}" == "1" ]]; then
