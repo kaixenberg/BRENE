@@ -19,6 +19,12 @@ SUSFS_VARIANT=$(${SUSFS_BIN} show variant)
 # post-boot.sh adds the rest again without stacking.
 brene_lkm && sh "${MODDIR}/lkm.sh" drop-all > /dev/null 2>&1
 
+# Requested by customize.sh; post-boot.sh recreates the files it needs
+if [[ -e "${PERSISTENT_DIR}/.reset_fake_files" ]]; then
+	rm -rf "${PERSISTENT_DIR}/fake_files" "${PERSISTENT_DIR}/.reset_fake_files"
+	mkdir -p "${PERSISTENT_DIR}/fake_files"
+fi
+
 # Restore SUSFS binary
 cp -pf "${PERSISTENT_DIR}/susfs" "${DEST_BIN_DIR}"
 ln -sf "${DEST_BIN_DIR}/susfs" "${DEST_BIN_DIR}/sus"       # For development

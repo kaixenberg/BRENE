@@ -6,6 +6,7 @@
 - "Hide third party apps" is gone upstream. If it was on, installing this switches on its replacement, "Hide all app uids >= 10000"
 - The new rules are in the SuSFS LKM ledger, so switching Hide ADB socket or Hide Vector Injection off removes them at once
 - webui: "Expose sus paths to root allowed apps" is greyed out where SuSFS has no SUS_PATH_UID_FILTER
+- fix: installing without rebooting deleted the fake files (such as the spoofed hosts) that apps were still being redirected to; they are now reset on the next boot
 - fix: "Expose sus paths to root allowed apps" passed empty entries to SuSFS when the allowlist or the custom list was empty
 
 # v0.0.77-kx5

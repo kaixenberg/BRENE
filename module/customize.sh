@@ -214,9 +214,10 @@ if [[ "${BOOTMODE}" == true ]]; then
 	fi
 fi
 
-# Reset fake_files folder
-[[ -d "${PERSISTENT_DIR}/fake_files" ]] && rm -rf "${PERSISTENT_DIR}/fake_files"
+# Reset fake_files folder, on the next boot: until then the running kernel still
+# redirects apps to these files, and a hot install may not be followed by a reboot
 mkdir -p "${PERSISTENT_DIR}/fake_files"
+touch "${PERSISTENT_DIR}/.reset_fake_files"
 
 # Hot install support
 if [[ "${KSU_HAS_HOT_INSTALL}" == true ]]; then
